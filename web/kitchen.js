@@ -7,6 +7,7 @@ import { KitchenEconomy } from "../src/domain/kitchen-economy.js";
 import { INGREDIENT_CATALOG } from "../src/domain/ingredient-catalog.js";
 import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KitchenPathFollower } from "../src/integration/kitchen-path-follower.js";
+import { BrowserKitchenActionPresenter } from "./browser-kitchen-action-presenter.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
 const fridgePanel=document.querySelector("#fridge-stock"),shopPanel=document.querySelector("#shop-items"),coinBalance=document.querySelector("#coin-balance");
@@ -94,6 +95,16 @@ function publishExecution(status,recipe,executedSteps,error=null){
  }}));
 }
 function renderPosition(cell){const p=cellToSvg(cell);pet.setAttribute("transform",`translate(${p.x} ${p.y})`)}
+const actionPresenter=new BrowserKitchenActionPresenter({
+ characterElement:pet,
+ durationMs:850,
+ onState:event=>{
+  if(event.status==="started"){
+   action.textContent=({wash:"清洗食材",chop:"切配食材",slice:"切片",dice:"切丁",mix:"混合食材",cook:"烹饪料理"})[event.action]??"正在操作";
+   caption.textContent=`小机正在工作台执行：${action.textContent}。`;
+  }
+ }
+});
 const pathFollower=new KitchenPathFollower({
  characterProvider:{async getCharacter(){const p=cellToSvg(currentCell);return {cell:{...currentCell},position:{...p}}}},
  navigatorProvider:{async getNavigator(){return navigator}},
@@ -152,8 +163,11 @@ async function runCooking(){
    const verb=labels[step.action]??step.action;
    const reached=await walkTo(target,stationLabel);if(!reached)break;
    setStatus({location:`${stationLabel}旁`,action:verb,thought:`现在进行第 ${plannedStep.index+1} 步：${verb}。`,caption:`小机到达${stationLabel}，正在执行经过验证的步骤。`,mood:"专注 · 正在操作",cls:step.phase==="cooking"?"cooking":"walking"});
-   await wait(550);
-   if(cancelRequested)break;
+   const presentation=await actionPresenter.playStep({
+    action:step.action,phase:step.phase??"preparing",workstationId:stationId,
+    stepIndex:plannedStep.index,signal:movementAbortController?.signal
+   });
+   if(presentation.status!=="completed"||cancelRequested)break;
    const execution=workflow.executeStep({sessionId:session.id,characterId:"openpet-main",character:{position:{...currentCell}},action:step.action,workstationId:stationId});
    session=execution.session;
    executedSteps.push({index:plannedStep.index,action:step.action,phase:step.phase??"preparing",workstationId:stationId,ingredientsUsed:structuredClone(step.consume??[]),transformations:structuredClone(step.transform??[]),completed:true,resultingSessionState:session.state});
