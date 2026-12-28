@@ -56,4 +56,17 @@ export class Inventory {
     item.state = nextState;
     return structuredClone(item);
   }
+
+  move(id, nextLocation, expectedLocation) {
+    if (typeof nextLocation !== "string" || nextLocation.trim() === "") {
+      throw new TypeError("nextLocation must be a non-empty string");
+    }
+    const item = this.#items.get(id);
+    if (!item) throw new Error(`Ingredient not found: ${id}`);
+    if (expectedLocation !== undefined && item.location !== expectedLocation) {
+      throw new Error(`Invalid ingredient location for ${id}: expected ${expectedLocation}, found ${item.location}`);
+    }
+    item.location = nextLocation;
+    return structuredClone(item);
+  }
 }
