@@ -18,6 +18,7 @@ test("attaches chat and MCP tools to the same canonical core", async () => {
     },
     async recordConversation(entry) { calls.memories.push(entry); },
     async assessCookingResult(input) { calls.assessment = input; return { outcome: "partial" }; },
+    async decideKitchenActivity(input) { calls.autonomy = input; return { activity: "rest" }; },
     async decideKitchenFailure(input) { calls.failureDecision = input; return { choice: "discard" }; },
     async recordKitchenEvent(input) { calls.kitchenMemory = input; }
   };
@@ -41,6 +42,8 @@ test("attaches chat and MCP tools to the same canonical core", async () => {
 
   const attached = attachKitchenToOpenPet({ mcpServer, core, modelProvider, taskQueue });
   assert.equal(attached.mcpServer, mcpServer);
+  assert.equal((await attached.autonomyDecisionProvider.decide({ decision: "choose_kitchen_activity" })).activity, "rest");
+  assert.equal(calls.autonomy.source, "openpet-ai-kitchen");
   assert.deepEqual([...calls.registered.keys()], [
     "talk_to_pet", "get_pet_status", "request_pet_task"
   ]);
