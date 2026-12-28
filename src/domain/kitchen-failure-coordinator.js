@@ -50,6 +50,7 @@ export class KitchenFailureCoordinator {
       planner: proposal.choice === "retry" ? this.retryPlanner : null,
       inventory
     });
-    return { decision, provider: "canonical-openpet-decision" };
+    const resolvedArtwork = this.failedCookingDecision.recipeBook.artworks.find(item => item.id === artwork.id);
+    return { decision, artwork: resolvedArtwork, provider: "canonical-openpet-decision" };
   }
 }
