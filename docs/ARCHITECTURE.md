@@ -96,3 +96,8 @@ Persistence must support reload without resetting the day, inventory, or recipe 
 ## 7. Technical integration rule
 
 Do not assume a framework or service exists until its actual OpenPet code has been inspected. The first implementation pass must map this architecture onto the current repository interfaces. Prefer adapters over duplicating core systems.
+
+
+## Failed cooking follow-up
+
+A failed experiment creates a display-only artwork record. The next choice must be requested from the canonical OpenPet decision service through `KitchenFailureCoordinator`; the kitchen does not invent a second chef personality or silently choose a fixed outcome. The provider receives the pet's current context and verified execution evidence, then chooses discard, preserve for human review, or retry. Preserving a failed dish is not a food-safety certification. Retry requires a fresh proposal and current inventory; previously consumed ingredients are never refunded. If the canonical decision provider is unavailable or returns an invalid choice, the coordinator stops rather than using scripted dialogue or a random fallback.
