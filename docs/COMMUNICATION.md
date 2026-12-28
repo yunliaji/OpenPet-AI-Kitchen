@@ -78,3 +78,8 @@ Provider credentials belong on the trusted server side. Never place API keys in 
 - `request_pet_task`: queues a suggestion for the pet's own decision system. It does not directly execute a forced action.
 
 The MCP SDK transport is intentionally owned by the OpenPet host. The kitchen module exports transport-neutral tool definitions and handlers so it does not start a second pet runtime or duplicate the host's MCP server. The host must inject the existing core, shared conversation service, and autonomy task queue.
+
+
+## Actual MCP SDK registration
+
+`src/integration/register-mcp-tools.js` registers the gateway's three validated tools on an MCP SDK server already owned by the OpenPet host. It intentionally does not create a transport or a second server. The host is responsible for its existing Streamable HTTP or stdio transport and authentication. CI installs the SDK and Zod dependencies before running tests.
