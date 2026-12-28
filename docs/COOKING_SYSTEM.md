@@ -116,3 +116,12 @@ All kitchen goods are finite inventory, not permanent unlocks. Each recipe must 
 The starter catalogue distinguishes countable foods (pieces, packs, portions) from repeat-use pantry supplies measured in "uses". Example starter packs: rice 10 uses, cooking oil 15, salt 20, sugar 15, soy sauce 12, vinegar 10 and pepper 10. These are balancing defaults and can be tuned later. Fridge rotation includes fresh/chilled goods; shelf-stable staples remain in the shop catalogue.
 
 The browser preview persists pantry quantities separately from the economy snapshot so a reload does not silently refill consumed stock. Production persistence must move both records into the canonical OpenPet storage adapter.
+
+
+## 12. Guided cooking, freeform experiments and recipe discovery
+
+The pet has two cooking modes. Guided mode executes an unlocked recipe with its declared ingredient quantities, tools, appliances and ordered steps. Freeform mode allows the OpenPet decision layer to propose its own ingredient combination and actions, but every action still passes through the same inventory, equipment, workstation and safety validation; improvisation never creates ingredients or skips resource checks.
+
+A completed attempt is not automatically a successful recipe. The host evaluates the actual result against cooking criteria. A reproducible successful attempt is recorded in `RecipeBook` and unlocks a discovered recipe. A failed experiment is preserved as a display-only failed-cooking artwork, with its actual ingredient list and notes; it is not an executable recipe and does not unlock anything. Partial attempts remain in the experiment history without being mislabelled as success or failure.
+
+Countable goods use real piece/pack quantities: consuming one apple removes one apple. Pantry staples can use measured repeat-use units (or physical quantities such as grams/ml); every recipe step declares its actual consumption. The engine deducts stock only after the corresponding validated step succeeds. Failed or cancelled sessions retain resources already used by completed steps, while future unexecuted steps consume nothing.
