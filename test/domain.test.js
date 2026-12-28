@@ -78,7 +78,7 @@ test("ingredients are consumed at their actual steps, not all at the first step"
 test("a step validates all its ingredients before consuming any of them", () => {
   const inventory = new Inventory([
     { id: "rice", name: "Rice", quantity: 1, unit: "cup" },
-    { id: "salt", name: "Salt", quantity: 0.5, unit: "g" }
+    { id: "salt", name: "Salt", quantity: 1, unit: "g" }
   ]);
   const engine = new CookingEngine({ inventory, availableTools: ["pot"], availableAppliances: ["stove"] });
   const session = engine.start({
@@ -96,6 +96,8 @@ test("a step validates all its ingredients before consuming any of them", () => 
     }]
   });
 
+  // Simulate another kitchen action consuming some salt after cooking starts.
+  inventory.consume("salt", 0.5);
   assert.throws(() => engine.advance(session.id, "mix"), /Missing ingredient: salt/);
   assert.equal(inventory.get("rice").quantity, 1);
   assert.equal(inventory.get("salt").quantity, 0.5);
