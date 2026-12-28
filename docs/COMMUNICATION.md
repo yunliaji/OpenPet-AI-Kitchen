@@ -90,3 +90,6 @@ A transfer validates the ingredient's current source location, moves to and veri
 
 
 Recipe steps may declare a `transfers` array. Each entry identifies an existing ingredient, its current source object/location, and its destination inventory location. When a step declares transfers, `KitchenRecipeExecutor` requires the injected `KitchenItemTransferExecutor`, moves each item to that step's workstation first, and only then validates proximity and executes the cooking action. Missing transfer integration fails closed before the step consumes or transforms anything. The transfer executor owns the actual pickup/carry/place transitions; the recipe executor records transfer progress and then continues the normal evidence-gated cooking workflow. Hosts should use canonical object IDs and inventory locations, not display labels.
+
+
+The transfer adapter also reconciles uncertain host acknowledgments. If a canonical character read fails after pickup or release, it attempts a compensating held-item update and verifies the resulting state before changing the inventory location back. If verification remains unavailable, transfer evidence reports `canonicalStateVerified: false` and uses a null `heldByCharacter` value rather than claiming certainty. This protects the host's canonical character state from being silently treated as confirmed.
