@@ -46,7 +46,7 @@ Acceptance: the pet can reach, use, and leave kitchen objects without teleportin
 Acceptance: successful recipes can be repeated from available resources; failed attempts do not unlock recipes.
 
 ## Phase 5 — OpenPet autonomy and memory
-- [ ] Connect kitchen goal proposals to the shared scheduler.
+- [x] Add a canonical OpenPet decision-provider contract and validate needs-aware kitchen activity choices.\n- [ ] Connect kitchen goal proposals to the shared scheduler and browser action runtime.
 - [ ] Add needs-aware autonomous kitchen decisions.
 - [ ] Persist kitchen state across reloads.
 - [ ] Verify shared memory receives meaningful events without duplicating identity.
