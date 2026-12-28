@@ -31,7 +31,9 @@ Acceptance: deterministic tests pass and prove that resources cannot be fabricat
 ## Phase 3 — Kitchen scene
 - [ ] Build the 2D kitchen scene with the five functional areas.
 - [ ] Add interactive furniture, appliances, and storage.
-- [x] Implement grid navigation and bounded obstacle replanning adapter.\n- [ ] Connect movement adapter to OpenPet's actual animated character controller.\n- [ ] Connect movement and interactions to real domain state.
+- [x] Implement grid navigation and bounded obstacle replanning adapter.
+- [ ] Connect movement adapter to OpenPet's actual animated character controller.
+- [ ] Connect movement and interactions to real domain state.
 - [ ] Connect movement and interactions to real domain state.
 
 Acceptance: the pet can reach, use, and leave kitchen objects without teleporting or walking through blocked furniture.
@@ -46,7 +48,9 @@ Acceptance: the pet can reach, use, and leave kitchen objects without teleportin
 Acceptance: successful recipes can be repeated from available resources; failed attempts do not unlock recipes.
 
 ## Phase 5 — OpenPet autonomy and memory
-- [x] Add a canonical OpenPet decision-provider contract and validate needs-aware kitchen activity choices.\n- [ ] Connect kitchen goal proposals to the shared scheduler and browser action runtime.
+- [x] Add a canonical OpenPet decision-provider contract and validate needs-aware kitchen activity choices.
+- [x] Compose the verified recipe executor into the autonomy action-handler map.
+- [ ] Connect kitchen goal proposals to the shared scheduler and browser action runtime.
 - [ ] Add needs-aware autonomous kitchen decisions.
 - [ ] Persist kitchen state across reloads.
 - [ ] Verify shared memory receives meaningful events without duplicating identity.
