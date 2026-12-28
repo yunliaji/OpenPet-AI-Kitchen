@@ -16,7 +16,10 @@ test("attaches chat and MCP tools to the same canonical core", async () => {
         sessionId
       };
     },
-    async recordConversation(entry) { calls.memories.push(entry); }
+    async recordConversation(entry) { calls.memories.push(entry); },
+    async assessCookingResult(input) { calls.assessment = input; return { outcome: "partial" }; },
+    async decideKitchenFailure(input) { calls.failureDecision = input; return { choice: "discard" }; },
+    async recordKitchenEvent(input) { calls.kitchenMemory = input; }
   };
   const modelProvider = {
     async generate({ messages }) {
@@ -60,4 +63,25 @@ test("attaches chat and MCP tools to the same canonical core", async () => {
   });
   assert.equal(task.structuredContent.requestId, "task-1");
   assert.equal(calls.tasks[0].mode, "suggestion");
+});
+
+test("attachment exposes assessment, failure decision and memory adapters backed by the same core", async () => {
+  const calls = [];
+  const core = {
+    async getPetSnapshot() { return { identity: { id: "pet-main" } }; },
+    async recordConversation() {},
+    async assessCookingResult(input) { calls.push(["assessment", input]); return { outcome: "partial" }; },
+    async decideKitchenFailure(input) { calls.push(["failure", input]); return { choice: "keep_for_human" }; },
+    async recordKitchenEvent(input) { calls.push(["memory", input]); }
+  };
+  const attached = attachKitchenToOpenPet({
+    mcpServer: { registerTool() {} }, core,
+    modelProvider: { async generate() { return { text: "..." }; } },
+    taskQueue: { async submitRequest() { return { id: "task" }; } }
+  });
+  assert.equal((await attached.assessmentProvider.assess({ evidence: ["step"] })).outcome, "partial");
+  assert.equal((await attached.failureDecisionProvider.decide({ sessionId: "s1" })).choice, "keep_for_human");
+  await attached.memoryAdapter.recordKitchenEvent({ outcome: "partial" });
+  assert.deepEqual(calls.map(([kind]) => kind), ["assessment", "failure", "memory"]);
+  assert.ok(calls.every(([, input]) => input.source === "openpet-ai-kitchen"));
 });
