@@ -19,12 +19,14 @@ This roadmap separates design decisions from verified implementation. A phase is
 Acceptance: an integration map that references actual files and exported APIs.
 
 ## Phase 2 — Domain model and simulation
-- [ ] Define typed schemas for ingredients, tools, appliances, recipes, objects, and cooking sessions.
-- [ ] Implement inventory operations with quantity checks.
-- [ ] Implement recipe validation and cooking state transitions.
-- [ ] Add unit tests for invalid and valid transitions.
+- [x] Add initial ingredient and recipe definition helpers.
+- [x] Implement inventory operations with quantity checks.
+- [x] Implement initial cooking-session validation and ordered state transitions.
+- [x] Add tests covering valid and invalid inventory and cooking transitions.
+- [ ] Expand schemas to cover tools, appliances, kitchen objects, transformations, and resumable sessions.
+- [ ] Execute tests in a clean checkout and fix all failures.
 
-Acceptance: deterministic tests prove that resources cannot be fabricated and steps cannot be skipped.
+Acceptance: deterministic tests pass and prove that resources cannot be fabricated, required equipment is checked, and steps cannot be skipped.
 
 ## Phase 3 — Kitchen scene
 - [ ] Build the 2D kitchen scene with the five functional areas.
