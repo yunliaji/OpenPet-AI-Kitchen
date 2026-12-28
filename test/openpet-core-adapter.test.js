@@ -51,3 +51,29 @@ test("adapter refuses to create a fallback identity", async () => {
   });
   await assert.rejects(adapter.getContext({ sessionId: "s", userMessage: "hi" }), /canonical pet identity/);
 });
+
+test("adapter delegates cooking assessment, failure choice and kitchen memory to canonical core", async () => {
+  const calls = [];
+  const adapter = new OpenPetCoreAdapter({
+    async getPetSnapshot() { return { identity: { id: "pet-1" } }; },
+    async recordConversation() {},
+    async assessCookingResult(input) { calls.push(["assessment", input]); return { outcome: "success" }; },
+    async decideKitchenFailure(input) { calls.push(["failure", input]); return { choice: "discard" }; },
+    async recordKitchenEvent(input) { calls.push(["memory", input]); return { ok: true }; }
+  });
+  await adapter.assessCookingResult({ evidence: ["step-1"] });
+  await adapter.decideKitchenFailure({ choice: "retry" });
+  await adapter.recordKitchenEvent({ outcome: "success" });
+  assert.deepEqual(calls.map(([kind]) => kind), ["assessment", "failure", "memory"]);
+  assert.ok(calls.every(([, input]) => input.source === "openpet-ai-kitchen"));
+});
+
+test("adapter refuses silent fallback when canonical cooking decision services are missing", async () => {
+  const adapter = new OpenPetCoreAdapter({
+    async getPetSnapshot() { return { identity: { id: "pet-1" } }; },
+    async recordConversation() {}
+  });
+  await assert.rejects(adapter.assessCookingResult({}), /must implement assessCookingResult/);
+  await assert.rejects(adapter.decideKitchenFailure({}), /must implement decideKitchenFailure/);
+  await assert.rejects(adapter.recordKitchenEvent({}), /must implement recordKitchenEvent/);
+});
