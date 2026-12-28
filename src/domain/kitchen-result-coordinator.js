@@ -82,19 +82,26 @@ export class KitchenResultCoordinator {
     });
 
     let failureDecision = null;
+    let failureDecisionError = null;
     if (assessment.outcome === "failure") {
       if (!this.failureCoordinator) {
-        throw new Error("Verified failed cooking result recorded, but canonical failure decision service is not connected");
+        failureDecisionError = "Canonical failure decision service is not connected";
+      } else {
+        try {
+          failureDecision = await this.failureCoordinator.handleFailure({
+            sessionId: session.id,
+            artwork: record.artwork,
+            failureEvidence: evidence,
+            petContext
+          });
+        } catch (error) {
+          // Keep the verified artwork visible as pending; never invent a choice.
+          failureDecisionError = error instanceof Error ? error.message : String(error);
+        }
       }
-      failureDecision = await this.failureCoordinator.handleFailure({
-        sessionId: session.id,
-        artwork: record.artwork,
-        failureEvidence: evidence,
-        petContext
-      });
     }
 
-    const result = { assessment, record, failureDecision, evidence };
+    const result = { assessment, record, failureDecision, failureDecisionError, evidence };
     if (this.memoryAdapter?.recordKitchenEvent) {
       await this.memoryAdapter.recordKitchenEvent({
         type: "kitchen_cooking_result",
