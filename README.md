@@ -34,15 +34,29 @@ Objects are interactive world entities, not decorative background art.
 - Shared OpenPet memory integration
 - MCP gateway for external AI collaboration
 
-## Planned stack
+## Repository contents
 
-The initial implementation is designed around the existing OpenPet web runtime and JavaScript/TypeScript ecosystem. The rendering layer, pet engine, and persistence adapter must be integrated with the actual OpenPet repository rather than introducing a competing runtime.
+- `src/domain/model.js`: initial ingredient and recipe definitions
+- `src/domain/inventory.js`: inventory operations and quantity checks
+- `src/domain/cooking.js`: cooking-session validation and state transitions
+- `test/domain.test.js`: tests for inventory and cooking invariants
+- `docs/`: product, architecture, character, cooking, and roadmap specifications
+
+## Development
+
+Requires Node.js 20 or newer.
+
+```bash
+npm test
+npm run check
+```
 
 ## Project status
 
-This repository currently contains the product architecture and implementation plan. Runtime integration, assets, simulation rules, tests, and MCP tools are staged work and must be marked complete only after they exist and pass checks.
+The first domain-code foundation has been added. The current code is an initial standalone domain layer, not a complete kitchen runtime. It has not yet been integrated with OpenPet, and the tests have not yet been executed in a clean checkout. Scene rendering, character assets and animation, navigation, persistence, recipe catalogue, autonomy integration, and MCP tools remain unfinished.
 
 See:
 - [Architecture](docs/ARCHITECTURE.md)
 - [Cooking and recipe rules](docs/COOKING_SYSTEM.md)
+- [Character and scene specification](docs/CHARACTER_AND_SCENE.md)
 - [Roadmap](docs/ROADMAP.md)
