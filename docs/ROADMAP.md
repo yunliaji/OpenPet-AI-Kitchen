@@ -33,8 +33,9 @@ Acceptance: deterministic tests pass and prove that resources cannot be fabricat
 - [ ] Add interactive furniture, appliances, and storage.
 - [x] Implement grid navigation and bounded obstacle replanning adapter.
 - [x] Animate local preview movement through the verified path follower.
+- [x] Add a validated inventory-backed pickup, carrying, and placement adapter.
 - [ ] Connect movement adapter to OpenPet's actual animated character controller.
-- [ ] Connect movement and interactions to real domain state.
+- [ ] Wire pickup and placement to the real OpenPet character held-item animation and canonical world state.
 
 Acceptance: the pet can reach, use, and leave kitchen objects without teleporting or walking through blocked furniture.
 
