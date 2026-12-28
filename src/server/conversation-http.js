@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFile, appendFile, mkdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
 import { ConversationService } from "../conversation/conversation-service.js";
 import { OpenPetCoreAdapter } from "../integration/openpet-core-adapter.js";
 
