@@ -10,7 +10,7 @@ test("composes the canonical coordinator, strict dispatcher and bounded runtime"
     inventory: { list: () => [{ id: "apple", quantity: 1 }] },
     unlockedRecipes: [],
     availableTools: [],
-    availableAppliances: {}
+    availableAppliances: []
   };
   const composed = createKitchenAutonomyRuntime({
     contextProvider: { async getContext() { return { petId: "canonical-pet" }; } },
@@ -25,8 +25,12 @@ test("composes the canonical coordinator, strict dispatcher and bounded runtime"
 
   assert.equal(composed.runtime.status, "stopped");
   composed.runtime.start();
-  const result = await composed.runtime.tick();
-  composed.runtime.stop();
+  let result;
+  try {
+    result = await composed.runtime.tick();
+  } finally {
+    composed.runtime.stop();
+  }
 
   assert.equal(result.status, "dispatched");
   assert.deepEqual(events.filter(value => value === "eat"), ["eat"]);
