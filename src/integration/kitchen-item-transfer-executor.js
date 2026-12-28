@@ -27,6 +27,14 @@ export class KitchenItemTransferExecutor {
     Object.assign(this, { inventory, kitchenWorld, pathFollower, characterProvider, layoutProvider });
   }
 
+  async #readCharacter(characterId) {
+    try {
+      return { character: await this.characterProvider.getCharacter(characterId), error: null };
+    } catch (error) {
+      return { character: null, error };
+    }
+  }
+
   async #reachAndVerify({ characterId, objectId, layout, signal }) {
     const object = this.kitchenWorld.getObject(objectId);
     if (!object) throw new Error(`Kitchen object not found: ${objectId}`);
@@ -48,6 +56,36 @@ export class KitchenItemTransferExecutor {
       throw new Error(`Character is not in interaction range: ${objectId}`);
     }
     return character;
+  }
+
+  async #recoverPickup({ characterId, ingredientId, item, carriedLocation, sourceLocation }) {
+    try {
+      await this.characterProvider.setHeldItem(characterId, null);
+      const { character, error } = await this.#readCharacter(characterId);
+      if (!error && !character?.heldItem) {
+        this.inventory.move(ingredientId, sourceLocation, carriedLocation);
+        return { recovered: true, heldByCharacter: false };
+      }
+      return { recovered: false, heldByCharacter: error ? null : character?.heldItem?.ingredientId === ingredientId };
+    } catch {
+      return { recovered: false, heldByCharacter: null };
+    }
+  }
+
+  async #recoverPlacement({ characterId, ingredientId, item, carriedLocation, destinationLocation }) {
+    try {
+      await this.characterProvider.setHeldItem(characterId, {
+        ingredientId, name: item.name, quantity: item.quantity, unit: item.unit
+      });
+      const { character, error } = await this.#readCharacter(characterId);
+      if (!error && character?.heldItem?.ingredientId === ingredientId) {
+        this.inventory.move(ingredientId, carriedLocation, destinationLocation);
+        return { recovered: true, heldByCharacter: true };
+      }
+      return { recovered: false, heldByCharacter: error ? null : Boolean(character?.heldItem) };
+    } catch {
+      return { recovered: false, heldByCharacter: null };
+    }
   }
 
   async transfer({
@@ -73,6 +111,7 @@ export class KitchenItemTransferExecutor {
     const character = await this.characterProvider.getCharacter(characterId);
     if (character?.heldItem) throw new Error("Character is already carrying an item");
     const layout = await this.layoutProvider.getLayout();
+    const carriedLocation = `carried:${characterId}`;
     let sourceReserved = false;
     try {
       const atSource = await this.#reachAndVerify({
@@ -80,7 +119,6 @@ export class KitchenItemTransferExecutor {
       });
       this.kitchenWorld.beginInteraction(characterId, atSource, sourceObjectId, "pick_up");
       sourceReserved = true;
-      const carriedLocation = `carried:${characterId}`;
       this.inventory.move(ingredientId, carriedLocation, sourceLocation);
       try {
         await this.characterProvider.setHeldItem(characterId, {
@@ -91,7 +129,10 @@ export class KitchenItemTransferExecutor {
           throw new Error("Canonical character did not confirm the held ingredient");
         }
       } catch (error) {
-        this.inventory.move(ingredientId, sourceLocation, carriedLocation);
+        const recovery = await this.#recoverPickup({
+          characterId, ingredientId, item, carriedLocation, sourceLocation
+        });
+        error.pickupRecovery = recovery;
         throw error;
       }
       this.kitchenWorld.endInteraction(characterId, sourceObjectId, "ready");
@@ -110,7 +151,10 @@ export class KitchenItemTransferExecutor {
             throw new Error("Canonical character did not confirm the ingredient was released");
           }
         } catch (error) {
-          this.inventory.move(ingredientId, carriedLocation, destinationLocation);
+          const recovery = await this.#recoverPlacement({
+            characterId, ingredientId, item, carriedLocation, destinationLocation
+          });
+          error.placementRecovery = recovery;
           throw error;
         }
       } finally {
@@ -126,10 +170,12 @@ export class KitchenItemTransferExecutor {
       if (sourceReserved) {
         this.kitchenWorld.endInteraction(characterId, sourceObjectId, "idle");
       }
+      const { character, error: readError } = await this.#readCharacter(characterId);
       error.transferEvidence = {
         ingredientId,
         location: this.inventory.get(ingredientId)?.location ?? null,
-        heldByCharacter: (await this.characterProvider.getCharacter(characterId))?.heldItem?.ingredientId === ingredientId
+        heldByCharacter: readError ? null : character?.heldItem?.ingredientId === ingredientId,
+        canonicalStateVerified: !readError
       };
       throw error;
     }
