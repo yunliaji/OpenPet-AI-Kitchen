@@ -61,7 +61,7 @@ function setup({ movementStatus = "arrived" } = {}) {
     layoutProvider: { async getLayout() { return { workstationCells: { sink: { x: 2, y: 1 } } }; } },
     onProgress: event => events.push(event.status)
   });
-  return { inventory, cookingEngine, executor, events, recipe };
+  return { inventory, cookingEngine, executor, events, recipe, setCharacter(next) { character = structuredClone(next); } };
 }
 
 test("executes a recipe only after navigation reaches its real workstation", async () => {
@@ -117,4 +117,47 @@ test("cancellation stops before a workstation step and preserves only verified e
   );
   assert.equal(inventory.get("carrot").state, "whole");
   assert.equal([...cookingEngine.sessions.values()][0].state, "cancelled");
+});
+
+test("transfers ingredients to the step workstation before executing the cooking action", async () => {
+  const { inventory, executor, events, recipe, setCharacter } = setup();
+  recipe.steps[0].transfers = [{
+    ingredientId: "carrot",
+    sourceObjectId: "fridge",
+    sourceLocation: "fridge",
+    destinationLocation: "station:sink"
+  }];
+  const calls = [];
+  executor.itemTransferExecutor = {
+    async transfer(input) {
+      calls.push(input);
+      setCharacter({ cell: { x: 2, y: 1 }, position: { x: 2, y: 1 } });
+      return { status: "transferred", ingredient: { id: input.ingredientId } };
+    }
+  };
+  const result = await executor.execute({
+    decision: { activity: "cook_recipe", recipeId: recipe.id }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].ingredientId, "carrot");
+  assert.equal(calls[0].sourceObjectId, "fridge");
+  assert.equal(calls[0].destinationObjectId, "sink");
+  assert.equal(calls[0].destinationLocation, "station:sink");
+  assert.ok(events.includes("step_completed"));
+});
+
+test("refuses recipe transfers when the real item transfer executor is not connected", async () => {
+  const { inventory, executor, recipe } = setup();
+  recipe.steps[0].transfers = [{
+    ingredientId: "carrot",
+    sourceObjectId: "fridge",
+    sourceLocation: "fridge",
+    destinationLocation: "station:sink"
+  }];
+  await assert.rejects(
+    executor.execute({ decision: { activity: "cook_recipe", recipeId: recipe.id } }),
+    /no itemTransferExecutor is connected/
+  );
+  assert.equal(inventory.get("carrot").state, "whole");
 });
