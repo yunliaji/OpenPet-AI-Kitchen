@@ -3,9 +3,11 @@ import { CookingEngine } from "../src/domain/cooking.js";
 import { KitchenWorld } from "../src/domain/kitchen-world.js";
 import { KitchenWorkflow } from "../src/domain/kitchen-workflow.js";
 import { KitchenPlanner } from "../src/domain/kitchen-planner.js";
+import { KitchenEconomy } from "../src/domain/kitchen-economy.js";
 import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
+const fridgePanel=document.querySelector("#fridge-stock"),shopPanel=document.querySelector("#shop-items"),coinBalance=document.querySelector("#coin-balance");
 const pet=document.querySelector("#pet"),caption=document.querySelector("#caption"),action=document.querySelector("#action"),locationLabel=document.querySelector("#location"),thought=document.querySelector("#thought"),mood=document.querySelector("#mood"),log=document.querySelector("#log"),play=document.querySelector("#play"),reset=document.querySelector("#reset"),ingredientsPanel=document.querySelector(".ingredients");
 const navigator=new KitchenNavigator({...KITCHEN_GRID,blocked:createKitchenCollisionMap()});
 const inventory=new Inventory([
@@ -17,6 +19,29 @@ const inventory=new Inventory([
 const stationIds=["fridge","prep-counter","stove","sink","dining-table"];
 const stations=stationIds.map(id=>{const cell=getInteractionCell(id);const furniture=KITCHEN_FURNITURE.find(item=>item.id===id);return {id,name:furniture.name,kind:"workstation",zone:id,position:cell,interactionRange:.1}});
 const kitchenWorld=new KitchenWorld(stations);
+const shopCatalog=[
+ {id:"carrot",name:"胡萝卜",price:3,quantity:2,unit:"根"},
+ {id:"tomato",name:"番茄",price:4,quantity:2,unit:"个"},
+ {id:"egg",name:"鸡蛋",price:5,quantity:2,unit:"个"},
+ {id:"flour",name:"面粉",price:6,quantity:1,unit:"袋"}
+];
+const economy=new KitchenEconomy({catalog:shopCatalog});
+const storageKey="openpet-kitchen-economy-v1";
+const todayKey=()=>Math.floor(Date.now()/86400000);
+let economySnapshot=null;
+try{economySnapshot=JSON.parse(localStorage.getItem(storageKey)??"null")}catch{}
+if(economySnapshot)economy.restore(economySnapshot);
+const savedDay=economy.status.day;
+const currentDay=todayKey()+1;
+for(let day=savedDay;day<currentDay;day++)economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});
+if(economy.status.lastGrantDay!==economy.status.day)economy.grantDailyCoins({min:8,max:18});
+if(!economy.fridgeStock.length)economy.refreshFridge({count:2});
+function saveEconomy(){localStorage.setItem(storageKey,JSON.stringify(economy.snapshot()))}
+function renderEconomy(){
+ coinBalance.textContent=String(economy.status.coins);
+ fridgePanel.replaceChildren(...economy.fridgeStock.map(item=>{const row=document.createElement("div");row.textContent=item.name;const qty=document.createElement("b");qty.textContent=`${item.quantity}${item.unit}`;row.append(qty);return row}));
+ shopPanel.replaceChildren(...economy.shopCatalog.map(item=>{const row=document.createElement("div");row.textContent=`${item.name} · ${item.price} 金币`;const buy=document.createElement("button");buy.type="button";buy.textContent="购买";buy.addEventListener("click",()=>{try{economy.purchase(item.id,inventory,1);renderInventory();renderEconomy();saveEconomy();addLog(`购买了${item.name}，花费 ${item.price} 金币。`)}catch(error){addLog(error.message==="Not enough coins"?"金币不足，暂时买不起。":error.message)}});row.append(buy);return row}));
+}
 const cookingEngine=new CookingEngine({inventory});
 const workflow=new KitchenWorkflow({cookingEngine,kitchenWorld});
 const planner=new KitchenPlanner();
@@ -100,4 +125,6 @@ async function runCooking(){
 }
 play.addEventListener("click",runCooking);
 reset.addEventListener("click",()=>{if(running){cancelRequested=true;return}currentCell={x:4,y:1};renderPosition(currentCell);pet.setAttribute("class","");action.textContent="观察厨房";locationLabel.textContent="料理台附近";thought.textContent="先熟悉一下环境。";caption.textContent="小机回到初始位置。";mood.textContent="心情平静 · 精神不错";addLog("小机回到初始位置。")});
-renderPosition(currentCell);renderInventory();
+renderPosition(currentCell);renderInventory();renderEconomy();saveEconomy();
+setInterval(()=>{economy.refreshFridge({count:2});renderEconomy();saveEconomy();addLog("冰箱补充了新一批随机食材。")},5*60*1000);
+setInterval(()=>{const day=todayKey()+1;while(economy.status.day<day){const result=economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});addLog(`新的一天，小机获得 ${result.granted} 枚金币。`)}renderEconomy();saveEconomy()},60*1000);
