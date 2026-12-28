@@ -4,12 +4,12 @@ import { dirname, resolve } from "node:path";
 import { ConversationService } from "../conversation/conversation-service.js";
 
 class JsonFileContextProvider {
-  constructor(path) { this.path = resolve(path); }
+  constructor(path, historyPath) { this.path = resolve(path); this.historyPath = resolve(historyPath); }
   async getContext({ sessionId }) {
     const raw = await readFile(this.path, "utf8");
     const context = JSON.parse(raw);
     if (!context.identity) throw new Error("Context file must contain the canonical OpenPet identity");
-    return { ...context, recentConversation: await readRecent(this.path, sessionId) };
+    return { ...context, recentConversation: await readRecent(this.historyPath, sessionId) };
   }
 }
 
@@ -87,7 +87,7 @@ export function createConfiguredConversationServer(env = process.env) {
   const contextPath = resolve(env.OPENPET_CONTEXT_FILE);
   const memoryPath = resolve(env.OPENPET_CONVERSATION_LOG || "data/conversations.jsonl");
   const conversationService = new ConversationService({
-    contextProvider: new JsonFileContextProvider(contextPath),
+    contextProvider: new JsonFileContextProvider(contextPath, memoryPath),
     modelProvider: new OpenAICompatibleProvider({
       baseUrl: env.OPENPET_MODEL_BASE_URL,
       apiKey: env.OPENPET_MODEL_API_KEY,
