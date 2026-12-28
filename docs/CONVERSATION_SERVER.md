@@ -31,3 +31,15 @@ The endpoint intentionally does not include a browser-side API key. Add authenti
 ## Current integration boundary
 
 The repository does not yet contain the actual OpenPet core identity/memory service or a configured model provider. This server refuses to start without explicit configuration and cannot yet produce live replies in the public Pages preview. Do not claim that the pet is connected until the host context, provider credentials, and authenticated server route are configured and verified.
+
+
+## Canonical OpenPet Core adapter
+
+The integration adapter is `src/integration/openpet-core-adapter.js`. The real OpenPet host must inject a facade with these two methods:
+
+- `getPetSnapshot({ sessionId, userMessage })`: return the existing canonical pet identity plus current personality, emotion, needs, goals, relevant memories, current state, kitchen state, recent conversation and a context version.
+- `recordConversation(entry)`: persist the user and assistant messages into the existing shared memory/conversation system.
+
+The kitchen adapter only maps those fields. It does not create a new pet identity or its own long-term memory. `createCoreBackedConversationServer({ core, modelProvider })` is the host-facing server factory for this mode.
+
+**Important:** the current repository does not contain the actual OpenPet Core implementation, so this facade is an explicit integration contract, not proof that the real core is already connected. The JSON-file server configuration above is a development bridge only. Replace it with the real host facade before calling the integration complete.
