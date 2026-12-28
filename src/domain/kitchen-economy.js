@@ -95,6 +95,40 @@ export class KitchenEconomy {
     return { item: added, paid: total, ...this.status };
   }
 
+  purchaseRecipeIngredients(recipe, inventory) {
+    if (!recipe || !Array.isArray(recipe.ingredients) || recipe.ingredients.length === 0) {
+      throw new TypeError("recipe must declare ingredients");
+    }
+    if (!inventory || typeof inventory.get !== "function" || typeof inventory.add !== "function") {
+      throw new TypeError("inventory must provide get() and add()");
+    }
+    const purchases = [];
+    for (const requirement of recipe.ingredients) {
+      if (!Number.isFinite(requirement.quantity) || requirement.quantity <= 0) {
+        throw new RangeError("recipe ingredient quantity must be positive");
+      }
+      const owned = inventory.get(requirement.ingredientId);
+      const missing = Math.max(0, requirement.quantity - (owned?.quantity ?? 0));
+      if (!missing) continue;
+      const item = this.#catalog.find(entry => entry.id === requirement.ingredientId);
+      if (!item) throw new Error(`Ingredient is not sold: ${requirement.ingredientId}`);
+      if (owned && owned.unit !== item.unit) throw new Error(`Shop unit mismatch: ${item.id}`);
+      const packs = Math.ceil(missing / item.quantity);
+      purchases.push({ item, packs, quantity: item.quantity * packs, cost: item.price * packs });
+    }
+    const total = purchases.reduce((sum, entry) => sum + entry.cost, 0);
+    if (!Number.isSafeInteger(total)) throw new RangeError("purchase total is invalid");
+    if (this.#wallet < total) throw new Error("Not enough coins for recipe ingredients");
+    for (const entry of purchases) {
+      inventory.add({
+        id: entry.item.id, name: entry.item.name, quantity: entry.quantity,
+        unit: entry.item.unit, state: entry.item.state ?? "whole", location: "pantry"
+      });
+    }
+    this.#wallet -= total;
+    return { purchases: purchases.map(({ item, packs, quantity, cost }) => ({ id: item.id, name: item.name, packs, quantity, cost })), paid: total, ...this.status };
+  }
+
   snapshot() {
     return {
       ...this.status,
