@@ -28,6 +28,7 @@ export class KitchenAutonomyRuntime {
       const snapshot = await this.stateProvider.getState();
       if (!snapshot || typeof snapshot !== "object") throw new TypeError("Kitchen state is unavailable");
       const decision = await this.coordinator.decide(snapshot);
+      if (this.stopped) return { status: "stopped" };
       if (decision.activity === "no_action") {
         this.onState({ status: "idle", decision });
         return { status: "idle", decision };
@@ -35,6 +36,7 @@ export class KitchenAutonomyRuntime {
       // Read live state again immediately before dispatch. The action handler
       // must revalidate inventory, routes and workstation availability.
       const latestState = await this.stateProvider.getState();
+      if (this.stopped) return { status: "stopped" };
       if (!latestState || typeof latestState !== "object") throw new TypeError("Latest kitchen state is unavailable");
       const result = await this.actionHandler.execute(decision, { state: latestState });
       this.onState({ status: "acting", decision, result });
