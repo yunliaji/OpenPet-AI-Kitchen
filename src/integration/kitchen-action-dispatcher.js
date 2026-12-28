@@ -52,7 +52,7 @@ export class KitchenActionDispatcher {
     }
 
     if (activity === "experiment" &&
-        (!decision.proposal || decision.validation?.status !== "valid")) {
+        (!decision.proposal || decision.validation?.status !== "validated")) {
       throw new Error("Experiment proposal has not passed recipe validation");
     }
 
