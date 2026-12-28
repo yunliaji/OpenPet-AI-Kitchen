@@ -27,6 +27,8 @@ export function createIngredient(definition) {
     throw new RangeError("ingredient.quantity must be a non-negative number");
   }
   assertNonEmptyString(definition.unit, "ingredient.unit");
+  const state = definition.state ?? "whole";
+  if (!INGREDIENT_STATES.includes(state)) throw new TypeError(`ingredient.state is invalid: ${state}`);
   return {
     id: definition.id,
     name: definition.name,
@@ -34,7 +36,7 @@ export function createIngredient(definition) {
     unit: definition.unit,
     location: definition.location ?? "pantry",
     condition: definition.condition ?? "fresh",
-    state: definition.state ?? "whole"
+    state
   };
 }
 
