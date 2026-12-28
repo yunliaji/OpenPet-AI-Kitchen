@@ -89,3 +89,12 @@ Transitions must be explicit and validated. A session should retain enough infor
 A cooking step may declare a `workstationId`. The character must first reach that kitchen object's interaction range. The host then calls `KitchenWorkflow.executeStep()` with the session, character, action, and workstation IDs. The workflow reserves the station, asks the cooking engine to validate and apply the step, and releases the station afterward. If validation fails, the station is released and the ingredient state remains unchanged.
 
 The workflow does not move the character by itself. Navigation remains responsible for reaching the station; execution is permitted only after `KitchenWorld` confirms proximity. Rendering and animation are observers of this result, not proof that the action succeeded.
+
+
+## 9. Feasibility-aware kitchen planning
+
+`KitchenPlanner` evaluates recipe candidates before a cooking session starts. It checks unlocked status, actual ingredient quantities, required tools and appliances, workstation availability, and a reachable route through the current navigation map.
+
+The planner returns either a validated recipe plan with ordered workstation routes, or `no_feasible_recipe` with reasons for rejected candidates. It does not consume or transform inventory, unlock recipes, or fabricate missing resources. OpenPet remains responsible for the pet's intent and preferences; this planner only validates whether the proposed kitchen activity is currently possible.
+
+Candidates are ranked deterministically: an explicit preferred recipe receives a preference bonus, optional recipe priority is considered, shorter routes are favored, and recipe ID breaks ties. A host may use the selected plan to start the existing CookingEngine session and execute each step through KitchenWorkflow after navigation reaches its workstation.
