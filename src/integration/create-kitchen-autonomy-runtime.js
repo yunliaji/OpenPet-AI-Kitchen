@@ -1,6 +1,7 @@
 import { KitchenAutonomyCoordinator } from "../domain/kitchen-autonomy-coordinator.js";
 import { KitchenActionDispatcher } from "./kitchen-action-dispatcher.js";
 import { KitchenAutonomyRuntime } from "./kitchen-autonomy-runtime.js";
+import { createKitchenActivityHandlers } from "./kitchen-activity-handlers.js";
 
 /**
  * Compose the kitchen autonomy loop from services owned by the real OpenPet
@@ -13,6 +14,7 @@ export function createKitchenAutonomyRuntime({
   stateProvider,
   validator,
   handlers,
+  recipeExecutor,
   onState,
   intervalMs
 }) {
@@ -21,10 +23,13 @@ export function createKitchenAutonomyRuntime({
     decisionProvider,
     experimentPlanner
   });
+  const activityHandlers = recipeExecutor
+    ? createKitchenActivityHandlers({ recipeExecutor, handlers })
+    : handlers;
   const actionDispatcher = new KitchenActionDispatcher({
     stateProvider,
     validator,
-    handlers
+    handlers: activityHandlers
   });
   const runtime = new KitchenAutonomyRuntime({
     coordinator,
