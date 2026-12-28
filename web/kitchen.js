@@ -25,15 +25,14 @@ const shopCatalog=[
  {id:"egg",name:"鸡蛋",price:5,quantity:2,unit:"个"},
  {id:"flour",name:"面粉",price:6,quantity:1,unit:"袋"}
 ];
-const economy=new KitchenEconomy({catalog:shopCatalog});
 const storageKey="openpet-kitchen-economy-v1";
 const todayKey=()=>Math.floor(Date.now()/86400000);
+const currentDay=todayKey()+1;
+const economy=new KitchenEconomy({catalog:shopCatalog,day:currentDay});
 let economySnapshot=null;
 try{economySnapshot=JSON.parse(localStorage.getItem(storageKey)??"null")}catch{}
 if(economySnapshot)economy.restore(economySnapshot);
-const savedDay=economy.status.day;
-const currentDay=todayKey()+1;
-for(let day=savedDay;day<currentDay;day++)economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});
+for(let day=economy.status.day;day<currentDay;day++)economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});
 if(economy.status.lastGrantDay!==economy.status.day)economy.grantDailyCoins({min:8,max:18});
 if(!economy.fridgeStock.length)economy.refreshFridge({count:2});
 function saveEconomy(){localStorage.setItem(storageKey,JSON.stringify(economy.snapshot()))}
