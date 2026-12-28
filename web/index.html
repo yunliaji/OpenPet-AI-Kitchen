@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5eadb">
+<title>小机的厨房 · OpenPet AI Kitchen</title>
+<style>
+:root{color-scheme:light;--ink:#4b382e;--muted:#927b6b;--cream:#fffaf2;--wood:#b98255;--line:#ead9c5;--green:#6e9879}
+*{box-sizing:border-box}body{margin:0;background:#f5eadb;color:var(--ink);font-family:ui-rounded,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.app{max-width:1120px;margin:auto;padding:22px 18px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-size:21px;font-weight:850;letter-spacing:.02em}.sub{font-size:12px;color:var(--muted);margin-top:3px}.pill{background:#e5efe4;color:#52765c;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.8fr);gap:16px}.scene-card,.panel{background:var(--cream);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 28px #78533112;overflow:hidden}.scene-head{padding:15px 17px;display:flex;justify-content:space-between;align-items:center}.scene-head strong{font-size:15px}.scene-head span{font-size:12px;color:var(--muted)}
+.scene{position:relative;min-height:510px;overflow:hidden;background:#f3dfc5;border-top:1px solid var(--line);background-image:linear-gradient(#ffffff20 1px,transparent 1px),linear-gradient(90deg,#ffffff20 1px,transparent 1px);background-size:32px 32px}
+.wall{position:absolute;inset:0 0 auto;height:44%;background:#f7e9d5;border-bottom:12px solid #d6ad83}.floor{position:absolute;inset:44% 0 0;background:repeating-linear-gradient(0deg,#d8b58e 0 3px,#e4c7a5 3px 58px);}.rug{position:absolute;left:34%;bottom:6%;width:34%;height:19%;border-radius:50%;background:#d7a98a;border:5px solid #c58e70;opacity:.7}
+.furniture{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:12px;font-weight:750;color:#654734;text-shadow:0 1px #fff8}.furniture .emoji{font-size:42px;filter:drop-shadow(0 5px 2px #795b3b22)}.fridge{left:5%;top:10%}.counter{left:34%;top:13%}.stove{right:7%;top:12%}.sink{left:8%;bottom:12%}.table{right:9%;bottom:10%}.furniture small{font-size:10px;color:#98755b;font-weight:600}
+.window{position:absolute;top:5%;left:45%;width:25%;height:26%;border:8px solid #bd8b63;background:linear-gradient(#b9d9df 0 55%,#d9e7c5 55%);box-shadow:inset 0 0 0 3px #f7ead7}.window:before{content:"";position:absolute;left:49%;top:0;bottom:0;width:5px;background:#bd8b63}.window:after{content:"";position:absolute;left:0;right:0;top:48%;height:5px;background:#bd8b63}
+.character{position:absolute;left:50%;top:55%;width:90px;height:130px;transform:translate(-50%,-50%);transition:left 1.25s ease,top 1.25s ease;z-index:4}.shadow{position:absolute;bottom:2px;left:14px;width:62px;height:15px;border-radius:50%;background:#75543a35}.body{position:absolute;bottom:10px;left:22px;width:48px;height:58px;border-radius:18px 18px 13px 13px;background:#7895a8;border:3px solid #536f83}.shirt{position:absolute;top:10px;left:7px;width:29px;height:35px;background:#f4eee3;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)}.tie{position:absolute;top:10px;left:20px;width:8px;height:23px;background:#a85c55;clip-path:polygon(0 0,100% 0,70% 100%,30% 100%)}.head{position:absolute;top:12px;left:13px;width:64px;height:65px;border-radius:47% 47% 44% 44%;background:#f3cba9;border:3px solid #65483d;z-index:2}.hair{position:absolute;top:-7px;left:-3px;width:64px;height:33px;background:#473b3c;border-radius:55% 55% 35% 25%;clip-path:polygon(0 65%,8% 20%,25% 5%,40% 15%,58% 0,75% 15%,100% 30%,92% 70%,72% 52%,62% 85%,45% 55%,28% 85%,16% 55%)}.eye{position:absolute;top:34px;width:5px;height:7px;border-radius:50%;background:#49352f}.eye.l{left:17px}.eye.r{right:17px}.mouth{position:absolute;left:28px;top:48px;width:8px;height:4px;border-bottom:2px solid #a66b62;border-radius:50%}.arm{position:absolute;top:77px;width:13px;height:37px;border-radius:10px;background:#f0c4a2;border:2px solid #65483d;transform-origin:top}.arm.l{left:13px;transform:rotate(17deg)}.arm.r{right:11px;transform:rotate(-17deg)}.leg{position:absolute;bottom:0;width:15px;height:22px;background:#465c70;border-radius:5px 5px 7px 7px}.leg.l{left:26px}.leg.r{right:24px}.character.cooking .arm.r{animation:stir .45s infinite alternate}.character.walking .leg{animation:step .25s infinite alternate}.character.eating .arm.r{animation:feed .7s infinite alternate}.character.cleaning .arm.l{animation:stir .35s infinite alternate}@keyframes stir{to{transform:rotate(-58deg)}}@keyframes step{to{transform:translateY(-5px) rotate(12deg)}}@keyframes feed{to{transform:rotate(-75deg)}}.bubble{position:absolute;top:-17px;left:65px;white-space:nowrap;background:#fffdf8;border:1px solid #e6d5c1;border-radius:13px;padding:7px 10px;font-size:11px;box-shadow:0 3px 10px #65483d18}.bubble:after{content:"";position:absolute;left:10px;bottom:-6px;width:10px;height:10px;background:#fffdf8;border-right:1px solid #e6d5c1;border-bottom:1px solid #e6d5c1;transform:rotate(45deg)}
+.panel{padding:17px}.panel h2{font-size:15px;margin:0 0 13px}.status{display:flex;align-items:center;gap:10px;padding:12px;background:#f8efe3;border-radius:14px}.avatar{width:42px;height:42px;border-radius:14px;background:#e6d3bf;display:grid;place-items:center;font-size:24px}.status b{font-size:13px}.status p{margin:3px 0 0;color:var(--muted);font-size:11px}.section{margin-top:17px}.section-title{font-size:12px;color:var(--muted);font-weight:800;margin-bottom:9px}.barrow{display:flex;justify-content:space-between;font-size:12px;margin:8px 0}.bar{height:7px;border-radius:9px;background:#eee1d2;overflow:hidden}.bar i{display:block;height:100%;width:68%;background:#86a78a;border-radius:9px}.inventory{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.ingredient{background:#faf3e9;border:1px solid #eee0ce;border-radius:11px;padding:9px 5px;text-align:center;font-size:11px}.ingredient strong{display:block;font-size:20px;margin-bottom:2px}.log{font-size:11px;line-height:1.7;color:#806c5d;max-height:125px;overflow:auto}.log div{border-bottom:1px dashed #eadcc9;padding:4px 0}.controls{display:flex;gap:8px;margin-top:16px}.btn{border:0;border-radius:12px;padding:11px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#78977d;color:white;flex:1}.btn.secondary{background:#eee2d3;color:#6e5848}.btn:active{transform:scale(.98)}.notice{margin-top:13px;font-size:10px;line-height:1.5;color:#9a8574}
+@media(max-width:760px){.app{padding:15px 11px 25px}.layout{grid-template-columns:1fr}.scene{min-height:420px}.panel{order:2}.top{align-items:flex-start}.brand{font-size:18px}.furniture .emoji{font-size:35px}.character{transform:translate(-50%,-50%) scale(.88)}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top"><div><div class="brand">🍳 小机的厨房</div><div class="sub">OpenPet AI Kitchen · 厨房可视化原型</div></div><div class="pill">● 场景预览</div></header>
+<div class="layout">
+<section class="scene-card"><div class="scene-head"><strong>今天的厨房</strong><span id="clock">上午 09:00</span></div>
+<div class="scene" id="scene"><div class="wall"></div><div class="window"></div><div class="floor"></div><div class="rug"></div>
+<div class="furniture fridge"><span class="emoji">🧊</span>冰箱<small>食材储藏</small></div>
+<div class="furniture counter"><span class="emoji">🪵</span>料理台<small>处理食材</small></div>
+<div class="furniture stove"><span class="emoji">🍳</span>灶台<small>烹饪区域</small></div>
+<div class="furniture sink"><span class="emoji">🚰</span>水槽<small>清洁区域</small></div>
+<div class="furniture table"><span class="emoji">🍽️</span>餐桌<small>用餐区域</small></div>
+<div class="character" id="pet"><div class="shadow"></div><div class="head"><div class="hair"></div><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div><div class="body"><div class="shirt"></div><div class="tie"></div></div><div class="arm l"></div><div class="arm r"></div><div class="leg l"></div><div class="leg r"></div><div class="bubble" id="bubble">先看看冰箱里有什么。</div></div>
+</div></section>
+<aside class="panel"><h2>小机 · 当前状态</h2><div class="status"><div class="avatar">🧑🏻‍🍳</div><div><b id="action">正在查看食材</b><p id="mood">心情：平静 · 精力充足</p></div></div>
+<div class="section"><div class="section-title">生活状态</div><div class="barrow"><span>饱腹感</span><b id="hunger">72%</b></div><div class="bar"><i id="hungerbar" style="width:72%"></i></div><div class="barrow"><span>精力</span><b>88%</b></div><div class="bar"><i style="width:88%"></i></div></div>
+<div class="section"><div class="section-title">食材库存 · 示例数据</div><div class="inventory"><div class="ingredient"><strong>🥚</strong>鸡蛋 × 4</div><div class="ingredient"><strong>🍅</strong>番茄 × 3</div><div class="ingredient"><strong>🥬</strong>青菜 × 2</div><div class="ingredient"><strong>🍚</strong>米饭 × 2</div><div class="ingredient"><strong>🥕</strong>胡萝卜 × 3</div><div class="ingredient"><strong>🧂</strong>调味料 × 5</div></div></div>
+<div class="section"><div class="section-title">厨房记录</div><div class="log" id="log"><div>09:00 · 小机走进厨房。</div><div>09:01 · 正在检查现有食材。</div></div></div>
+<div class="controls"><button class="btn" id="start">开始演示</button><button class="btn secondary" id="pause">暂停</button></div>
+<div class="notice">当前是前端交互原型：动作由演示流程驱动，尚未连接 OpenPet 的真实 AI 决策、长期记忆或库存服务。后续接入后，状态和动作将由同一个小机核心驱动。</div>
+</aside></div></main>
+<script>
+const pet=document.querySelector('#pet'),bubble=document.querySelector('#bubble'),action=document.querySelector('#action'),mood=document.querySelector('#mood'),log=document.querySelector('#log'),clock=document.querySelector('#clock'),hunger=document.querySelector('#hunger'),hungerbar=document.querySelector('#hungerbar');
+const steps=[
+{label:'走到冰箱前',say:'先看看还有什么食材。',x:17,y:40,cls:'walking',time:'09:02'},
+{label:'挑选食材',say:'鸡蛋、番茄……今天做点什么？',x:17,y:40,cls:'',time:'09:03'},
+{label:'走到料理台',say:'把食材拿到料理台。',x:47,y:54,cls:'walking',time:'09:04'},
+{label:'处理食材',say:'认真切好食材，不能马虎。',x:47,y:54,cls:'cooking',time:'09:06'},
+{label:'开始烹饪',say:'锅热了，可以开始做饭了。',x:82,y:43,cls:'cooking',time:'09:09'},
+{label:'完成料理',say:'做好啦！闻起来还不错。',x:82,y:43,cls:'',time:'09:14'},
+{label:'端到餐桌',say:'端上桌，准备开饭。',x:79,y:73,cls:'walking',time:'09:15'},
+{label:'享用料理',say:'嗯，味道不错。',x:79,y:73,cls:'eating',time:'09:17'},
+{label:'收拾餐具',say:'吃完要把餐具洗干净。',x:17,y:76,cls:'walking',time:'09:22'},
+{label:'清洗厨具',say:'厨房也收拾好了。',x:17,y:76,cls:'cleaning',time:'09:25'}
+];let index=0,timer=null,paused=true;
+function addLog(s){const d=document.createElement('div');d.textContent=s;log.prepend(d);while(log.children.length>9)log.lastChild.remove()}
+function runStep(){const s=steps[index];pet.style.left=s.x+'%';pet.style.top=s.y+'%';pet.className='character '+s.cls;bubble.textContent=s.say;action.textContent=s.label;clock.textContent=s.time;addLog(s.time+' · '+s.label+'。');if(index===7){hunger.textContent='96%';hungerbar.style.width='96%';mood.textContent='心情：满足 · 正在休息'}if(index===9){mood.textContent='心情：轻松 · 厨房已整理';}index=(index+1)%steps.length}
+document.querySelector('#start').addEventListener('click',()=>{if(!paused)return;paused=false;runStep();timer=setInterval(runStep,2600)});
+document.querySelector('#pause').addEventListener('click',()=>{paused=true;clearInterval(timer);pet.className='character';bubble.textContent='我先歇一会儿。'});
+</script>
+</body></html>
