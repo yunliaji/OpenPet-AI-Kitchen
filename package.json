@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/domain/model.js && node --check src/domain/inventory.js && node --check src/domain/cooking.js && node --check src/domain/kitchen-world.js && node --check src/domain/navigation.js && node --check src/domain/scene-layout.js && node --check web/kitchen.js && node --check src/conversation/conversation-service.js && node --check web/conversation.js && node --check src/server/conversation-http.js && node --check src/integration/openpet-core-adapter.js",
+    "check": "node --check src/domain/model.js && node --check src/domain/inventory.js && node --check src/domain/cooking.js && node --check src/domain/kitchen-world.js && node --check src/domain/navigation.js && node --check src/domain/scene-layout.js && node --check web/kitchen.js && node --check src/conversation/conversation-service.js && node --check web/conversation.js && node --check src/server/conversation-http.js && node --check src/integration/openpet-core-adapter.js && node --check src/integration/mcp-gateway.js",
     "start": "node src/server/conversation-http.js"
   },
   "engines": {
