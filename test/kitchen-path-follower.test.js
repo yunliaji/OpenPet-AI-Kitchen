@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KitchenPathFollower } from "../src/integration/kitchen-path-follower.js";
 
-function createFollower({ onMove, maxRouteAttempts = 3 } = {}) {
+function createFollower({ onMove, maxRouteAttempts = 3, syncPosition = true } = {}) {
   let character = { cell: { x: 0, y: 1 } };
   const navigator = new KitchenNavigator({
     width: 5,
@@ -21,7 +21,7 @@ function createFollower({ onMove, maxRouteAttempts = 3 } = {}) {
         const result = onMove
           ? await onMove({ ...input, character, moves })
           : { status: "arrived" };
-        if (result.status === "arrived") character = { cell: { ...input.targetCell } };
+        if (result.status === "arrived" && syncPosition) character = { cell: { ...input.targetCell } };
         return result;
       }
     },
@@ -68,7 +68,8 @@ test("replans around a newly blocked cell instead of walking through it", async 
 
 test("does not trust an arrived response if the canonical character did not move", async () => {
   const { follower } = createFollower({
-    onMove: async () => ({ status: "arrived" })
+    onMove: async () => ({ status: "arrived" }),
+    syncPosition: false
   });
   const result = await follower.moveAlongPath({
     characterId: "canonical-pet",
