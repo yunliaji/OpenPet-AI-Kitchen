@@ -93,3 +93,5 @@ Recipe steps may declare a `transfers` array. Each entry identifies an existing 
 
 
 The transfer adapter also reconciles uncertain host acknowledgments. If a canonical character read fails after pickup or release, it attempts a compensating held-item update and verifies the resulting state before changing the inventory location back. If verification remains unavailable, transfer evidence reports `canonicalStateVerified: false` and uses a null `heldByCharacter` value rather than claiming certainty. This protects the host's canonical character state from being silently treated as confirmed.
+
+The transfer contract is also cancellation-safe: cancellation before pickup leaves the ingredient at its source; cancellation after confirmed pickup leaves it in `carried:<characterId>` with the canonical held-item state intact. The caller can resume or recover that carried item later; it must not silently return it to a station the character never reached.
