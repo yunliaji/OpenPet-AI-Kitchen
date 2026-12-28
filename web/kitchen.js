@@ -2,6 +2,7 @@ import { Inventory } from "../src/domain/inventory.js";
 import { CookingEngine } from "../src/domain/cooking.js";
 import { KitchenWorld } from "../src/domain/kitchen-world.js";
 import { KitchenWorkflow } from "../src/domain/kitchen-workflow.js";
+import { KitchenPlanner } from "../src/domain/kitchen-planner.js";
 import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
@@ -18,6 +19,24 @@ const stations=stationIds.map(id=>{const cell=getInteractionCell(id);const furni
 const kitchenWorld=new KitchenWorld(stations);
 const cookingEngine=new CookingEngine({inventory});
 const workflow=new KitchenWorkflow({cookingEngine,kitchenWorld});
+const planner=new KitchenPlanner();
+const workstationCells=Object.fromEntries(stationIds.map(id=>[id,getInteractionCell(id)]));
+const recipes=[
+ {id:"carrot-dish",name:"胡萝卜料理",type:"fixed",priority:2,ingredients:[{ingredientId:"carrot",quantity:1}],steps:[
+  {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"carrot",from:"whole",to:"washed"}]},
+  {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"carrot",from:"washed",to:"chopped"}]},
+  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"carrot",from:"chopped",to:"cooked"}]}
+ ]},
+ {id:"tomato-egg",name:"番茄炒蛋",type:"fixed",priority:3,ingredients:[{ingredientId:"tomato",quantity:1},{ingredientId:"egg",quantity:1}],steps:[
+  {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"tomato",from:"whole",to:"washed"}]},
+  {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"tomato",from:"washed",to:"chopped"}]},
+  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"tomato",from:"chopped",to:"cooked"},{ingredientId:"egg",from:"whole",to:"cooked"}]}
+ ]},
+ {id:"simple-pancake",name:"简易面饼",type:"fixed",priority:1,ingredients:[{ingredientId:"flour",quantity:1},{ingredientId:"egg",quantity:1}],steps:[
+  {action:"mix",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"flour",from:"whole",to:"mixed"},{ingredientId:"egg",from:"whole",to:"mixed"}]},
+  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"flour",from:"mixed",to:"cooked"},{ingredientId:"egg",from:"mixed",to:"cooked"}]}
+ ]}
+];
 const recipe={
  id:"carrot-soup-prep",name:"胡萝卜料理",type:"fixed",
  ingredients:[{ingredientId:"carrot",quantity:1}],
@@ -40,33 +59,41 @@ async function walkTo(goal,label){
  while(route.path.length){if(cancelRequested)return false;const next=route.path.shift(),before=cellToSvg(currentCell),after=cellToSvg(next);pet.setAttribute("class",after.x<before.x?"walking facing-left":"walking");renderPosition(next);await wait(420);currentCell=next}
  return true
 }
-function setBusy(busy){running=busy;play.disabled=busy;reset.disabled=busy;play.textContent=busy?"小机正在真实操作…":"再做一次胡萝卜料理 ↗"}
+function setBusy(busy){running=busy;play.disabled=busy;reset.disabled=busy;play.textContent=busy?"小机正在真实操作…":"让小机决定做什么 ↗"}
 async function runCooking(){
  if(running)return;
- cancelRequested=false;setBusy(true);addLog("小机检查库存，开始准备胡萝卜料理。");
+ cancelRequested=false;setBusy(true);
  try{
-  session=cookingEngine.start(recipe);
-  const sequence=[
-   {station:"sink",cell:getInteractionCell("sink",currentCell),location:"水槽旁",verb:"清洗胡萝卜",thought:"先把胡萝卜洗干净。",cls:"walking"},
-   {station:"prep-counter",cell:getInteractionCell("prep-counter",getInteractionCell("sink")),location:"料理台前",verb:"切胡萝卜",thought:"洗好了，现在切成小块。",cls:"walking"},
-   {station:"stove",cell:getInteractionCell("stove",getInteractionCell("prep-counter")),location:"灶台前",verb:"烹饪胡萝卜",thought:"开始加热，注意火候。",cls:"cooking"}
-  ];
-  for(const item of sequence){
+  const decision=planner.plan({recipes,inventory,kitchenWorld,navigator,characterCell:currentCell,workstationCells,availableTools:[],availableAppliances:[]});
+  if(decision.status!=="planned"){
+   addLog("小机检查了现有菜谱，但目前没有能完成的料理。");
+   setStatus({location:"厨房中央",action:"暂不烹饪",thought:"材料、设备或路线还不满足条件，我先不勉强开始。",caption:"没有找到当前可执行的菜谱。",mood:"平静 · 重新考虑",cls:""});
+   return;
+  }
+  const selected=decision.plan.recipe;
+  session=cookingEngine.start(selected);
+  addLog(`小机检查库存和路线后，决定制作：${selected.name}。`);
+  setStatus({location:"厨房",action:`决定制作：${selected.name}`,thought:decision.plan.reason,caption:`小机自主选择了「${selected.name}」，正在规划操作顺序。`,mood:"专注 · 已制定计划",cls:""});
+  const labels={wash:"清洗食材",chop:"切配食材",slice:"切片",dice:"切丁",mix:"混合食材",cook:"烹饪料理"};
+  for(const plannedStep of decision.plan.steps){
    if(cancelRequested)break;
-   const reached=await walkTo(item.cell,item.location);if(!reached)break;
-   const station=kitchenWorld.getObject(item.station);
-   setStatus({location:item.location,action:item.verb,thought:item.thought,caption:`小机到达${item.location}，正在${item.verb}。`,mood:"专注 · 正在操作",cls:item.cls});
+   const step=cookingEngine.getCurrentStep(session.id);
+   const stationId=plannedStep.workstationId;
+   const target=stationId?workstationCells[stationId]:currentCell;
+   const station=stationId?kitchenWorld.getObject(stationId):null;
+   const stationLabel=station?.name??"操作位置";
+   const verb=labels[step.action]??step.action;
+   const reached=await walkTo(target,stationLabel);if(!reached)break;
+   setStatus({location:`${stationLabel}旁`,action:verb,thought:`现在进行第 ${plannedStep.index+1} 步：${verb}。`,caption:`小机到达${stationLabel}，正在执行经过验证的步骤。`,mood:"专注 · 正在操作",cls:step.phase==="cooking"?"cooking":"walking"});
    await wait(550);
    if(cancelRequested)break;
-   const result=workflow.executeStep({sessionId:session.id,characterId:"openpet-main",character:{position:{...currentCell}},action:cookingEngine.getCurrentStep(session.id).action,workstationId:item.station});
-   renderInventory();
-   addLog(`${item.verb}完成，胡萝卜状态：${inventory.get("carrot").state}。`);
-   await wait(350);
+   workflow.executeStep({sessionId:session.id,characterId:"openpet-main",character:{position:{...currentCell}},action:step.action,workstationId:stationId});
+   renderInventory();addLog(`${verb}完成。`);await wait(350);
   }
   if(!cancelRequested&&session?.state==="ready_to_serve"){
    cookingEngine.complete(session.id);
-   setStatus({location:"灶台前",action:"料理完成",thought:"终于做好了，可以端上桌了。",caption:"胡萝卜料理已完成，食材状态已同步。",mood:"满足 · 有成就感",cls:"eating"});
-   addLog("胡萝卜料理完成。后台库存已记录熟食状态。");
+   setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`小机完成了自主选择的料理：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
+   addLog(`${selected.name}完成，食材状态已记录。`);
   }else if(cancelRequested){addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
  }catch(error){addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
  finally{setBusy(false);renderInventory()}
