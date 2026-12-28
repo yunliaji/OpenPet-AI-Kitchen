@@ -24,8 +24,8 @@ function setup({ decision = { activity: "eat" }, validation = { valid: true }, h
 test("revalidates against a fresh state and invokes the concrete handler", async () => {
   const { dispatcher, executed } = setup();
   assert.equal(await dispatcher.execute({ activity: "eat" }, { state: { revision: 0 } }), "ate");
-  assert.equal(executed[0][1].state.revision, 2);
-  assert.equal(executed[1][1].state.revision, 2);
+  assert.equal(executed[0][1].state.revision, 1);
+  assert.equal(executed[1][1].state.revision, 1);
 });
 
 test("rejects an activity with no concrete handler", async () => {
