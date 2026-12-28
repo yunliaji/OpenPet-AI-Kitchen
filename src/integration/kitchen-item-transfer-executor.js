@@ -86,6 +86,10 @@ export class KitchenItemTransferExecutor {
         await this.characterProvider.setHeldItem(characterId, {
           ingredientId, name: item.name, quantity: item.quantity, unit: item.unit
         });
+        const carryingCharacter = await this.characterProvider.getCharacter(characterId);
+        if (carryingCharacter?.heldItem?.ingredientId !== ingredientId) {
+          throw new Error("Canonical character did not confirm the held ingredient");
+        }
       } catch (error) {
         this.inventory.move(ingredientId, sourceLocation, carriedLocation);
         throw error;
@@ -101,6 +105,10 @@ export class KitchenItemTransferExecutor {
         this.inventory.move(ingredientId, destinationLocation, carriedLocation);
         try {
           await this.characterProvider.setHeldItem(characterId, null);
+          const releasedCharacter = await this.characterProvider.getCharacter(characterId);
+          if (releasedCharacter?.heldItem) {
+            throw new Error("Canonical character did not confirm the ingredient was released");
+          }
         } catch (error) {
           this.inventory.move(ingredientId, carriedLocation, destinationLocation);
           throw error;
