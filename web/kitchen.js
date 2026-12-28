@@ -1,12 +1,13 @@
 import { KitchenNavigator } from "../src/domain/navigation.js";
+import { KITCHEN_GRID, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
 const pet=document.querySelector("#pet"),caption=document.querySelector("#caption"),action=document.querySelector("#action"),locationLabel=document.querySelector("#location"),thought=document.querySelector("#thought"),mood=document.querySelector("#mood"),log=document.querySelector("#log"),play=document.querySelector("#play"),reset=document.querySelector("#reset");
-const navigator=new KitchenNavigator({width:11,height:3,blocked:[{x:5,y:1}]});
+const navigator=new KitchenNavigator({...KITCHEN_GRID,blocked:createKitchenCollisionMap()});
 const destinations=[
-{cell:{x:1,y:1},location:"冰箱旁边",action:"检查食材",thought:"看看还有什么可以用。",caption:"小机走到冰箱旁，准备检查食材。",mood:"有点好奇 · 注意力集中",cls:"walking"},
-{cell:{x:4,y:1},location:"料理台前",action:"准备食材",thought:"先把食材准备好。",caption:"小机来到料理台前，开始准备。",mood:"专注 · 心情不错",cls:"walking"},
-{cell:{x:7,y:1},location:"灶台前",action:"模拟烹饪",thought:"火候还需要留意。",caption:"小机在灶台前进行烹饪动作预览。",mood:"认真 · 有点期待",cls:"cooking"},
-{cell:{x:9,y:1},location:"餐桌旁",action:"准备享用料理",thought:"忙完了，休息一下。",caption:"小机把料理端到餐桌旁。",mood:"满足 · 放松",cls:"eating"}
+{cell:getInteractionCell("fridge",{x:4,y:1}),location:"冰箱旁边",action:"检查食材",thought:"看看还有什么可以用。",caption:"小机走到冰箱旁，准备检查食材。",mood:"有点好奇 · 注意力集中",cls:"walking"},
+{cell:getInteractionCell("prep-counter",{x:1,y:1}),location:"料理台前",action:"准备食材",thought:"先把食材准备好。",caption:"小机来到料理台前，开始准备。",mood:"专注 · 心情不错",cls:"walking"},
+{cell:getInteractionCell("stove",{x:4,y:1}),location:"灶台前",action:"模拟烹饪",thought:"火候还需要留意。",caption:"小机在灶台前进行烹饪动作预览。",mood:"认真 · 有点期待",cls:"cooking"},
+{cell:getInteractionCell("dining-table",{x:7,y:1}),location:"餐桌旁",action:"准备享用料理",thought:"忙完了，休息一下。",caption:"小机把料理端到餐桌旁。",mood:"满足 · 放松",cls:"eating"}
 ];
 const cellToSvg=cell=>({x:40+cell.x*80,y:(cell.y-1)*48});
 let currentCell={x:4,y:1},running=false,cancelRequested=false;
