@@ -20,7 +20,21 @@ export function attachKitchenToOpenPet({ mcpServer, core, modelProvider, taskQue
     memoryAdapter: coreAdapter
   });
   const gateway = createKitchenMcpGateway({ core, conversationService, taskQueue });
+  // Delegate to the host's one canonical OpenPet brain.
+  // No kitchen-specific model or memory store is created.
+  const assessmentProvider = {
+    assess: input => coreAdapter.assessCookingResult(input)
+  };
+  const failureDecisionProvider = {
+    decide: input => coreAdapter.decideKitchenFailure(input)
+  };
+  const memoryAdapter = {
+    recordKitchenEvent: event => coreAdapter.recordKitchenEvent(event)
+  };
   registerKitchenMcpTools(mcpServer, gateway);
 
-  return { coreAdapter, conversationService, gateway, mcpServer };
+  return {
+    coreAdapter, conversationService, gateway, mcpServer,
+    assessmentProvider, failureDecisionProvider, memoryAdapter
+  };
 }
