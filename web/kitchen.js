@@ -11,7 +11,8 @@ import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteract
 const fridgePanel=document.querySelector("#fridge-stock"),shopPanel=document.querySelector("#shop-items"),coinBalance=document.querySelector("#coin-balance");
 const pet=document.querySelector("#pet"),caption=document.querySelector("#caption"),action=document.querySelector("#action"),locationLabel=document.querySelector("#location"),thought=document.querySelector("#thought"),mood=document.querySelector("#mood"),log=document.querySelector("#log"),play=document.querySelector("#play"),reset=document.querySelector("#reset"),ingredientsPanel=document.querySelector(".ingredients");
 const navigator=new KitchenNavigator({...KITCHEN_GRID,blocked:createKitchenCollisionMap()});
-const inventory=new Inventory([
+const inventoryStorageKey="openpet-kitchen-inventory-v1";
+const initialInventory=[
  {id:"carrot",name:"胡萝卜",quantity:2,unit:"根",state:"whole"},
  {id:"tomato",name:"番茄",quantity:3,unit:"个",state:"whole"},
  {id:"egg",name:"鸡蛋",quantity:4,unit:"个",state:"whole"},
@@ -20,7 +21,10 @@ const inventory=new Inventory([
  {id:"oil",name:"食用油",quantity:15,unit:"次",state:"whole"},
  {id:"salt",name:"食盐",quantity:20,unit:"次",state:"whole"},
  {id:"soy-sauce",name:"酱油",quantity:12,unit:"次",state:"whole"}
-]);
+];
+let savedInventory=null;
+try{savedInventory=JSON.parse(localStorage.getItem(inventoryStorageKey)??"null")}catch{}
+const inventory=new Inventory(Array.isArray(savedInventory)?savedInventory:initialInventory);
 const stationIds=["fridge","prep-counter","stove","sink","dining-table"];
 const stations=stationIds.map(id=>{const cell=getInteractionCell(id);const furniture=KITCHEN_FURNITURE.find(item=>item.id===id);return {id,name:furniture.name,kind:"workstation",zone:id,position:cell,interactionRange:.1}});
 const kitchenWorld=new KitchenWorld(stations);
@@ -35,7 +39,7 @@ if(economySnapshot)economy.restore(economySnapshot);
 for(let day=economy.status.day;day<currentDay;day++)economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});
 if(economy.status.lastGrantDay!==economy.status.day)economy.grantDailyCoins({min:8,max:18});
 if(!economy.fridgeStock.length)economy.refreshFridge({count:2});
-function saveEconomy(){localStorage.setItem(storageKey,JSON.stringify(economy.snapshot()))}
+function saveEconomy(){localStorage.setItem(storageKey,JSON.stringify(economy.snapshot()));localStorage.setItem(inventoryStorageKey,JSON.stringify(inventory.list()))}
 function renderEconomy(){
  coinBalance.textContent=String(economy.status.coins);
  fridgePanel.replaceChildren(...economy.fridgeStock.map(item=>{const row=document.createElement("div");row.textContent=item.name;const qty=document.createElement("b");qty.textContent=`${item.quantity}${item.unit}`;row.append(qty);return row}));
@@ -126,7 +130,7 @@ async function runCooking(){
    addLog(`${selected.name}完成，食材状态已记录。`);
   }else if(cancelRequested){addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
  }catch(error){addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
- finally{setBusy(false);renderInventory()}
+ finally{setBusy(false);renderInventory();saveEconomy()}
 }
 play.addEventListener("click",runCooking);
 reset.addEventListener("click",()=>{if(running){cancelRequested=true;return}currentCell={x:4,y:1};renderPosition(currentCell);pet.setAttribute("class","");action.textContent="观察厨房";locationLabel.textContent="料理台附近";thought.textContent="先熟悉一下环境。";caption.textContent="小机回到初始位置。";mood.textContent="心情平静 · 精神不错";addLog("小机回到初始位置。")});
