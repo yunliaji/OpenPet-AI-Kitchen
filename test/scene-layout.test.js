@@ -35,3 +35,22 @@ test("furniture lookup returns a copy and chooses a reachable standing cell", ()
   assert.deepEqual(getInteractionCell("fridge", { x: 4, y: 1 }), { x: 1, y: 1 });
   assert.throws(() => getInteractionCell("unknown"), /Unknown kitchen furniture/);
 });
+
+test("each kitchen station has distinct walkable interaction cells", () => {
+  const blocked = createKitchenCollisionMap();
+  const seen = new Set();
+  const navigator = new KitchenNavigator({
+    ...KITCHEN_GRID,
+    blocked
+  });
+  for (const item of KITCHEN_FURNITURE) {
+    for (const cell of item.interactionCells) {
+      const key = `${cell.x},${cell.y}`;
+      assert.equal(seen.has(key), false, `interaction cell is shared: ${key}`);
+      seen.add(key);
+      assert.equal(blocked.some(entry => entry.x === cell.x && entry.y === cell.y), false);
+      assert.equal(navigator.createRoute({ x: 4, y: 1 }, cell).status === "found" ||
+        navigator.createRoute({ x: 4, y: 1 }, cell).status === "already_there", true);
+    }
+  }
+});
