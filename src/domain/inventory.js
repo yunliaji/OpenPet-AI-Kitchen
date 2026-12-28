@@ -1,4 +1,4 @@
-import { createIngredient } from "./model.js";
+import { createIngredient, INGREDIENT_STATES } from "./model.js";
 
 export class Inventory {
   #items = new Map();
@@ -46,9 +46,13 @@ export class Inventory {
     return this.get(id);
   }
 
-  transform(id, nextState) {
+  transform(id, nextState, expectedState) {
     const item = this.#items.get(id);
     if (!item) throw new Error(`Ingredient not found: ${id}`);
+    if (!INGREDIENT_STATES.includes(nextState)) throw new TypeError(`Invalid ingredient state: ${nextState}`);
+    if (expectedState !== undefined && item.state !== expectedState) {
+      throw new Error(`Invalid ingredient state for ${id}: expected ${expectedState}, found ${item.state}`);
+    }
     item.state = nextState;
     return structuredClone(item);
   }
