@@ -82,6 +82,16 @@ const recipe={
 };
 const cellToSvg=cell=>({x:40+cell.x*80,y:(cell.y-1)*48});
 let currentCell={x:4,y:1},running=false,cancelRequested=false,session=null;
+function publishExecution(status,recipe,executedSteps,error=null){
+ window.dispatchEvent(new CustomEvent("openpet:kitchen-execution",{detail:{
+  session:session?{id:session.id,state:session.state}:null,
+  recipe:recipe?structuredClone(recipe):null,
+  mode:recipe?.type==="freeform"?"freeform":"recipe",
+  executionStatus:status,
+  executedSteps:structuredClone(executedSteps),
+  technicalError:error?{name:error.name,message:error.message}:null
+ }}));
+}
 function renderPosition(cell){const p=cellToSvg(cell);pet.setAttribute("transform",`translate(${p.x} ${p.y})`)}
 function setStatus(s){locationLabel.textContent=s.location;action.textContent=s.action;thought.textContent=s.thought;caption.textContent=s.caption;mood.textContent=s.mood;pet.setAttribute("class",s.cls)}
 function addLog(message){const li=document.createElement("li"),small=document.createElement("small");li.append(document.createTextNode(message));small.textContent="刚刚";li.append(small);log.prepend(li);while(log.children.length>5)log.lastElementChild.remove()}
@@ -128,8 +138,8 @@ async function runCooking(){
    cookingEngine.complete(session.id);
    setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`小机完成了自主选择的料理：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
    addLog(`${selected.name}完成，食材状态已记录。`);
-  }else if(cancelRequested){addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
- }catch(error){addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
+  }else if(cancelRequested){publishExecution("interrupted",selected,executedSteps);addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
+ }catch(error){if(session)publishExecution("technical_error",session.recipe??null,[],error);addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
  finally{setBusy(false);renderInventory();saveEconomy()}
 }
 play.addEventListener("click",runCooking);
