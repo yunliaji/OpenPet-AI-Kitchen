@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/domain/model.js && node --check src/domain/inventory.js && node --check src/domain/cooking.js && node --check src/domain/kitchen-world.js && node --check web/kitchen.js"
+    "check": "node --check src/domain/model.js && node --check src/domain/inventory.js && node --check src/domain/cooking.js && node --check src/domain/kitchen-world.js && node --check src/domain/navigation.js && node --check web/kitchen.js"
   },
   "engines": {
     "node": ">=20"
