@@ -59,3 +59,26 @@ test("economy snapshot restores wallet, day and fridge stock", () => {
   restored.restore(snapshot);
   assert.deepEqual(restored.snapshot(), snapshot);
 });
+
+
+test("recipe shopping buys only missing ingredients in pack quantities", () => {
+  const economy = new KitchenEconomy({ initialCoins: 30, catalog });
+  const inventory = new Inventory([{ id: "egg", name: "鸡蛋", quantity: 1, unit: "个" }]);
+  const result = economy.purchaseRecipeIngredients({
+    ingredients: [{ ingredientId: "egg", quantity: 3 }, { ingredientId: "tomato", quantity: 2 }]
+  }, inventory);
+  assert.equal(result.paid, 9);
+  assert.equal(inventory.get("egg").quantity, 3);
+  assert.equal(inventory.get("tomato").quantity, 2);
+  assert.equal(economy.status.coins, 21);
+});
+
+test("recipe shopping is all-or-nothing when coins are insufficient", () => {
+  const economy = new KitchenEconomy({ initialCoins: 1, catalog });
+  const inventory = new Inventory([]);
+  assert.throws(() => economy.purchaseRecipeIngredients({
+    ingredients: [{ ingredientId: "tomato", quantity: 2 }, { ingredientId: "egg", quantity: 2 }]
+  }, inventory), /Not enough coins/);
+  assert.equal(inventory.list().length, 0);
+  assert.equal(economy.status.coins, 1);
+});
