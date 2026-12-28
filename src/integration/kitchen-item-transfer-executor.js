@@ -1,0 +1,129 @@
+/**
+ * Moves one real inventory item through a character's hands between kitchen stations.
+ * The host owns movement and held-item animation; this executor owns validation and
+ * inventory location transitions. It never teleports the character or fabricates stock.
+ */
+export class KitchenItemTransferExecutor {
+  constructor({ inventory, kitchenWorld, pathFollower, characterProvider, layoutProvider }) {
+    if (typeof inventory?.get !== "function" || typeof inventory?.move !== "function") {
+      throw new TypeError("inventory get/move methods are required");
+    }
+    if (typeof kitchenWorld?.getObject !== "function" ||
+        typeof kitchenWorld?.canInteract !== "function" ||
+        typeof kitchenWorld?.beginInteraction !== "function" ||
+        typeof kitchenWorld?.endInteraction !== "function") {
+      throw new TypeError("kitchenWorld interaction methods are required");
+    }
+    if (typeof pathFollower?.moveAlongPath !== "function") {
+      throw new TypeError("pathFollower.moveAlongPath is required");
+    }
+    if (typeof characterProvider?.getCharacter !== "function" ||
+        typeof characterProvider?.setHeldItem !== "function") {
+      throw new TypeError("characterProvider getCharacter/setHeldItem methods are required");
+    }
+    if (typeof layoutProvider?.getLayout !== "function") {
+      throw new TypeError("layoutProvider.getLayout is required");
+    }
+    Object.assign(this, { inventory, kitchenWorld, pathFollower, characterProvider, layoutProvider });
+  }
+
+  async #reachAndVerify({ characterId, objectId, layout, signal }) {
+    const object = this.kitchenWorld.getObject(objectId);
+    if (!object) throw new Error(`Kitchen object not found: ${objectId}`);
+    if (!object.available) throw new Error(`Kitchen object unavailable: ${objectId}`);
+    if (object.occupiedBy !== null) throw new Error(`Kitchen object is occupied: ${objectId}`);
+    const targetCell = layout.interactionCells?.[objectId];
+    if (!targetCell || !Number.isInteger(targetCell.x) || !Number.isInteger(targetCell.y)) {
+      throw new Error(`Missing interaction cell: ${objectId}`);
+    }
+    const movement = await this.pathFollower.moveAlongPath({
+      characterId, targetCell, reason: "kitchen_item_transfer", signal
+    });
+    if (movement?.status !== "arrived") {
+      throw new Error(`Character did not reach item station ${objectId}: ${movement?.status ?? "unknown"}`);
+    }
+    if (signal?.aborted) throw new Error("Kitchen item transfer was cancelled");
+    const character = await this.characterProvider.getCharacter(characterId);
+    if (!this.kitchenWorld.canInteract(character, objectId)) {
+      throw new Error(`Character is not in interaction range: ${objectId}`);
+    }
+    return character;
+  }
+
+  async transfer({
+    characterId, ingredientId, sourceObjectId, destinationObjectId,
+    sourceLocation, destinationLocation, signal
+  } = {}) {
+    for (const [field, value] of Object.entries({
+      characterId, ingredientId, sourceObjectId, destinationObjectId,
+      sourceLocation, destinationLocation
+    })) {
+      if (typeof value !== "string" || value.trim() === "") {
+        throw new TypeError(`${field} must be a non-empty string`);
+      }
+    }
+    if (sourceObjectId === destinationObjectId) {
+      throw new Error("Source and destination stations must be different");
+    }
+    const item = this.inventory.get(ingredientId);
+    if (!item) throw new Error(`Ingredient not found: ${ingredientId}`);
+    if (item.location !== sourceLocation) {
+      throw new Error(`Ingredient is not at source location: expected ${sourceLocation}, found ${item.location}`);
+    }
+    const character = await this.characterProvider.getCharacter(characterId);
+    if (character?.heldItem) throw new Error("Character is already carrying an item");
+    const layout = await this.layoutProvider.getLayout();
+    let sourceReserved = false;
+    try {
+      const atSource = await this.#reachAndVerify({
+        characterId, objectId: sourceObjectId, layout, signal
+      });
+      this.kitchenWorld.beginInteraction(characterId, atSource, sourceObjectId, "pick_up");
+      sourceReserved = true;
+      const carriedLocation = `carried:${characterId}`;
+      this.inventory.move(ingredientId, carriedLocation, sourceLocation);
+      try {
+        await this.characterProvider.setHeldItem(characterId, {
+          ingredientId, name: item.name, quantity: item.quantity, unit: item.unit
+        });
+      } catch (error) {
+        this.inventory.move(ingredientId, sourceLocation, carriedLocation);
+        throw error;
+      }
+      this.kitchenWorld.endInteraction(characterId, sourceObjectId, "ready");
+      sourceReserved = false;
+
+      const atDestination = await this.#reachAndVerify({
+        characterId, objectId: destinationObjectId, layout, signal
+      });
+      this.kitchenWorld.beginInteraction(characterId, atDestination, destinationObjectId, "put_down");
+      try {
+        this.inventory.move(ingredientId, destinationLocation, carriedLocation);
+        try {
+          await this.characterProvider.setHeldItem(characterId, null);
+        } catch (error) {
+          this.inventory.move(ingredientId, carriedLocation, destinationLocation);
+          throw error;
+        }
+      } finally {
+        this.kitchenWorld.endInteraction(characterId, destinationObjectId, "ready");
+      }
+      return {
+        status: "transferred",
+        ingredient: this.inventory.get(ingredientId),
+        from: sourceLocation,
+        to: destinationLocation
+      };
+    } catch (error) {
+      if (sourceReserved) {
+        this.kitchenWorld.endInteraction(characterId, sourceObjectId, "idle");
+      }
+      error.transferEvidence = {
+        ingredientId,
+        location: this.inventory.get(ingredientId)?.location ?? null,
+        heldByCharacter: (await this.characterProvider.getCharacter(characterId))?.heldItem?.ingredientId === ingredientId
+      };
+      throw error;
+    }
+  }
+}
