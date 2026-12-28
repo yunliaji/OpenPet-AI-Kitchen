@@ -32,3 +32,18 @@ The assessment must include an outcome, confidence from 0 to 1, and a plain-lang
 ## Current implementation boundary
 
 The domain coordinator and its tests are in the repository. The web demo does not yet provide a real evaluator or canonical OpenPet Core instance, so it must not claim that automatic result assessment or autonomous failure decisions are live. The host integration must inject real providers before enabling this flow in the running kitchen.
+
+## Web scene event bridge
+
+The current browser scene publishes `openpet:kitchen-execution` on `window` after a run reaches a terminal state. The event detail contains:
+
+- `session`: the real cooking session id and current state.
+- `recipe`: the selected recipe definition.
+- `mode`: recipe or freeform.
+- `executionStatus`: `completed`, `interrupted`, or `technical_error`.
+- `executedSteps`: ordered actions appended only after `KitchenWorkflow.executeStep` succeeds. Each entry records action, workstation, actual step consumption, transformations and completion.
+- `technicalError`: diagnostic name/message when the runtime failed.
+
+A host listener may pass `completed` to `KitchenResultCoordinator.finalize` only after confirming the completed session. It may pass `interrupted` as a partial attempt when there is at least one executed step. It must never translate `technical_error` into `cooking_failed`; technical errors are operational diagnostics, not evidence that the dish itself failed.
+
+The web scene currently emits this evidence event but does not instantiate a coordinator or provide canonical model services. Result assessment remains disabled until the host connects those real dependencies.
