@@ -67,3 +67,6 @@ The MCP transport and authentication remain the OpenPet host's responsibility. T
 ## Current integration boundary
 
 This repository now provides the adapter, conversation service, gateway, SDK registration layer and a composition function to connect them. It still requires the real OpenPet host to pass its existing core, model provider, autonomy queue and MCP server. The composition function is not proof that the separate host has already been connected or deployed.
+
+
+`KitchenRecipeExecutor` is the concrete recipe execution primitive. It requires the canonical character provider, navigation provider, layout provider, movement controller, KitchenWorld, KitchenPlanner, CookingEngine and KitchenWorkflow. The movement controller must animate/follow the supplied route and return `{ status: "arrived" }` only after reaching the target; the executor independently checks `KitchenWorld.canInteract` before each step. Ingredient transforms and consumption occur only inside `KitchenWorkflow.executeStep`. Movement failure cancels the cooking session and returns verified partial-step evidence on the thrown error; it is not classified as a cooking failure. The OpenPet host can register this executor as the `cook_recipe` handler in `createKitchenAutonomyRuntime`; all other activity handlers remain host-provided.
