@@ -83,3 +83,9 @@ Suggested states:
 - cancelled
 
 Transitions must be explicit and validated. A session should retain enough information to resume after a reload.
+
+## 8. Station-backed execution
+
+A cooking step may declare a `workstationId`. The character must first reach that kitchen object's interaction range. The host then calls `KitchenWorkflow.executeStep()` with the session, character, action, and workstation IDs. The workflow reserves the station, asks the cooking engine to validate and apply the step, and releases the station afterward. If validation fails, the station is released and the ingredient state remains unchanged.
+
+The workflow does not move the character by itself. Navigation remains responsible for reaching the station; execution is permitted only after `KitchenWorld` confirms proximity. Rendering and animation are observers of this result, not proof that the action succeeded.
