@@ -20,7 +20,7 @@ export class KitchenExperimentPlanner {
       id: proposal.id ?? `experiment-${Date.now()}`,
       name: proposal.name ?? "自由发挥料理",
       type: "original",
-      discoveryStatus: "unlocked",
+      discoveryStatus: "locked",
       ingredients: proposal.ingredients,
       tools: proposal.tools ?? [],
       appliances: proposal.appliances ?? [],
