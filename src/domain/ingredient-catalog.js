@@ -1,0 +1,40 @@
+/**
+ * Starter shop catalogue. Quantities are stock units, not permanent unlocks.
+ * Staples use "次" so each recipe consumes a measurable number of uses.
+ */
+export const INGREDIENT_CATALOG = Object.freeze([
+  {id:"carrot",name:"胡萝卜",category:"蔬菜",price:3,quantity:3,unit:"根",fridgeEligible:true},
+  {id:"tomato",name:"番茄",category:"蔬菜",price:4,quantity:3,unit:"个",fridgeEligible:true},
+  {id:"potato",name:"土豆",category:"蔬菜",price:4,quantity:3,unit:"个",fridgeEligible:true},
+  {id:"onion",name:"洋葱",category:"蔬菜",price:4,quantity:2,unit:"个",fridgeEligible:true},
+  {id:"cabbage",name:"白菜",category:"蔬菜",price:5,quantity:1,unit:"颗",fridgeEligible:true},
+  {id:"mushroom",name:"蘑菇",category:"蔬菜",price:6,quantity:2,unit:"份",fridgeEligible:true},
+  {id:"corn",name:"玉米",category:"蔬菜",price:5,quantity:2,unit:"根",fridgeEligible:true},
+  {id:"broccoli",name:"西兰花",category:"蔬菜",price:6,quantity:1,unit:"颗",fridgeEligible:true},
+  {id:"apple",name:"苹果",category:"水果",price:5,quantity:2,unit:"个",fridgeEligible:true},
+  {id:"banana",name:"香蕉",category:"水果",price:4,quantity:3,unit:"根",fridgeEligible:true},
+  {id:"strawberry",name:"草莓",category:"水果",price:8,quantity:1,unit:"盒",fridgeEligible:true},
+  {id:"orange",name:"橙子",category:"水果",price:5,quantity:2,unit:"个",fridgeEligible:true},
+  {id:"egg",name:"鸡蛋",category:"蛋奶",price:5,quantity:6,unit:"个",fridgeEligible:true},
+  {id:"milk",name:"牛奶",category:"蛋奶",price:7,quantity:1,unit:"盒",fridgeEligible:true},
+  {id:"cream",name:"奶油",category:"蛋奶",price:9,quantity:1,unit:"盒",fridgeEligible:true},
+  {id:"cheese",name:"芝士",category:"蛋奶",price:8,quantity:2,unit:"片",fridgeEligible:true},
+  {id:"chicken",name:"鸡肉",category:"肉类海鲜",price:10,quantity:2,unit:"份",fridgeEligible:true},
+  {id:"beef",name:"牛肉",category:"肉类海鲜",price:14,quantity:2,unit:"份",fridgeEligible:true},
+  {id:"pork",name:"猪肉",category:"肉类海鲜",price:11,quantity:2,unit:"份",fridgeEligible:true},
+  {id:"fish",name:"鱼肉",category:"肉类海鲜",price:12,quantity:1,unit:"份",fridgeEligible:true},
+  {id:"shrimp",name:"虾仁",category:"肉类海鲜",price:13,quantity:1,unit:"份",fridgeEligible:true},
+  {id:"rice",name:"大米",category:"主食",price:8,quantity:10,unit:"次",fridgeEligible:false},
+  {id:"flour",name:"面粉",category:"主食",price:7,quantity:10,unit:"次",fridgeEligible:false},
+  {id:"noodles",name:"面条",category:"主食",price:6,quantity:5,unit:"份",fridgeEligible:false},
+  {id:"bread",name:"面包",category:"主食",price:6,quantity:1,unit:"条",fridgeEligible:true},
+  {id:"oil",name:"食用油",category:"调味料",price:7,quantity:15,unit:"次",fridgeEligible:false},
+  {id:"salt",name:"食盐",category:"调味料",price:3,quantity:20,unit:"次",fridgeEligible:false},
+  {id:"sugar",name:"白砂糖",category:"调味料",price:4,quantity:15,unit:"次",fridgeEligible:false},
+  {id:"soy-sauce",name:"酱油",category:"调味料",price:5,quantity:12,unit:"次",fridgeEligible:false},
+  {id:"vinegar",name:"醋",category:"调味料",price:4,quantity:10,unit:"次",fridgeEligible:false},
+  {id:"pepper",name:"黑胡椒",category:"调味料",price:5,quantity:10,unit:"次",fridgeEligible:false},
+  {id:"tofu",name:"豆腐",category:"加工食品",price:6,quantity:2,unit:"块",fridgeEligible:true},
+  {id:"sausage",name:"香肠",category:"加工食品",price:8,quantity:2,unit:"根",fridgeEligible:true},
+  {id:"canned-tomato",name:"番茄罐头",category:"加工食品",price:7,quantity:2,unit:"罐",fridgeEligible:false}
+]);
