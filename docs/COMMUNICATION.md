@@ -86,3 +86,7 @@ The runtime composition factory also accepts `recipeExecutor`. When supplied, it
 - a layout provider exposing walkable `interactionCells` for each station.
 
 A transfer validates the ingredient's current source location, moves to and verifies the source station, reserves it, records the item as carried by the canonical character, then routes to and verifies the destination before placing it. If destination movement fails, the item remains explicitly carried and the error includes transfer evidence; it is not silently returned to inventory or teleported. The adapter does not draw or animate a held sprite itself: `setHeldItem` is the host hook for the canonical character's carry animation and held-object state.
+
+
+
+Recipe steps may declare a `transfers` array. Each entry identifies an existing ingredient, its current source object/location, and its destination inventory location. When a step declares transfers, `KitchenRecipeExecutor` requires the injected `KitchenItemTransferExecutor`, moves each item to that step's workstation first, and only then validates proximity and executes the cooking action. Missing transfer integration fails closed before the step consumes or transforms anything. The transfer executor owns the actual pickup/carry/place transitions; the recipe executor records transfer progress and then continues the normal evidence-gated cooking workflow. Hosts should use canonical object IDs and inventory locations, not display labels.
