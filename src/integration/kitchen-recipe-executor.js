@@ -71,7 +71,7 @@ export class KitchenRecipeExecutor {
 
     const plan = planResult.plan;
     if (plan.steps.length !== plan.recipe.steps.length ||
-        plan.steps.some(step => !step.workstationId || step.path.length === 0 && step.workstationId)) {
+        plan.steps.some(step => !step.workstationId)) {
       throw new Error("Every cooking step must have a reachable workstation route");
     }
 
