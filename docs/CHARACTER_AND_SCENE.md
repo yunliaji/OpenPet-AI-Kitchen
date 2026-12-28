@@ -67,3 +67,8 @@ Entering and leaving the kitchen is a scene transition for the same character. P
 - A blocked route does not cause teleportation or false completion.
 - Emotion and expression remain connected to the shared OpenPet state.
 - Scene transitions preserve valid state without duplicating the character.
+
+
+## 9. Current browser preview boundary
+
+The browser preview now drives its visible grid movement through `KitchenPathFollower` and a timed SVG movement adapter. Each waypoint is verified against the preview character state, and cancellation interrupts the tween. This is a local preview adapter only: it is not the canonical OpenPet character controller, does not provide the final sprite animation set, and does not prove cross-scene identity or runtime persistence. The real host must inject its own animated `characterMover` and canonical character/state providers.
