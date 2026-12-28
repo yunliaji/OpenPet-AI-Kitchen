@@ -112,3 +112,58 @@ test("recipe steps cannot consume ingredients absent from the recipe or exceed d
     steps: [{ action: "rinse", consume: [{ ingredientId: "rice", quantity: 2 }] }]
   }), /undeclared or excessive ingredient/);
 });
+
+
+test("cooking steps transform ingredient states in order", () => {
+  const inventory = new Inventory([{ id: "carrot", name: "Carrot", quantity: 2, unit: "piece", state: "whole" }]);
+  const engine = new CookingEngine({ inventory });
+  const session = engine.start({
+    id: "prepared-carrot",
+    name: "Prepared Carrot",
+    type: "fixed",
+    ingredients: [{ ingredientId: "carrot", quantity: 2 }],
+    steps: [
+      { action: "wash", transform: [{ ingredientId: "carrot", from: "whole", to: "washed" }] },
+      { action: "chop", transform: [{ ingredientId: "carrot", from: "washed", to: "chopped" }] }
+    ]
+  });
+
+  engine.advance(session.id, "wash");
+  assert.equal(inventory.get("carrot").state, "washed");
+  engine.advance(session.id, "chop");
+  assert.equal(inventory.get("carrot").state, "chopped");
+});
+
+test("invalid ingredient state prevents every mutation in the step", () => {
+  const inventory = new Inventory([
+    { id: "carrot", name: "Carrot", quantity: 2, unit: "piece", state: "whole" },
+    { id: "salt", name: "Salt", quantity: 1, unit: "g" }
+  ]);
+  const engine = new CookingEngine({ inventory });
+  const session = engine.start({
+    id: "invalid-preparation",
+    name: "Invalid Preparation",
+    type: "fixed",
+    ingredients: [
+      { ingredientId: "carrot", quantity: 2 },
+      { ingredientId: "salt", quantity: 1 }
+    ],
+    steps: [{
+      action: "season",
+      consume: [{ ingredientId: "salt", quantity: 1 }],
+      transform: [{ ingredientId: "carrot", from: "washed", to: "chopped" }]
+    }]
+  });
+
+  assert.throws(() => engine.advance(session.id, "season"), /Invalid ingredient state/);
+  assert.equal(inventory.get("carrot").state, "whole");
+  assert.equal(inventory.get("salt").quantity, 1);
+});
+
+test("inventory rejects invalid ingredient states", () => {
+  assert.throws(() => new Inventory([
+    { id: "carrot", name: "Carrot", quantity: 1, unit: "piece", state: "teleported" }
+  ]), /ingredient.state is invalid/);
+  const inventory = new Inventory([{ id: "carrot", name: "Carrot", quantity: 1, unit: "piece" }]);
+  assert.throws(() => inventory.transform("carrot", "teleported"), /Invalid ingredient state/);
+});
