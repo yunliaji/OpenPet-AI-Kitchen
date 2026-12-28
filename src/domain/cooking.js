@@ -93,6 +93,12 @@ export class CookingEngine {
     return structuredClone(session);
   }
 
+  getCurrentStep(sessionId) {
+    const session = this.#requireSession(sessionId);
+    if (TERMINAL.has(session.state) || session.currentStep >= session.steps.length) return null;
+    return structuredClone(session.steps[session.currentStep]);
+  }
+
   advance(sessionId, action) {
     const session = this.#requireSession(sessionId);
     if (TERMINAL.has(session.state)) throw new Error("Session is already closed");
