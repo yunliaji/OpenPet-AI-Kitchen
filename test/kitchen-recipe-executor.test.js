@@ -161,3 +161,40 @@ test("refuses recipe transfers when the real item transfer executor is not conne
   );
   assert.equal(inventory.get("carrot").state, "whole");
 });
+
+
+test("plays the host action presentation before committing the cooking step", async () => {
+  const { inventory, executor, events, recipe } = setup();
+  const calls = [];
+  executor.actionPresenter = {
+    async playStep(input) {
+      calls.push(input);
+      return { status: "completed" };
+    }
+  };
+  const result = await executor.execute({
+    decision: { activity: "cook_recipe", recipeId: recipe.id }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].action, "wash");
+  assert.equal(calls[0].phase, "preparing");
+  assert.equal(calls[0].workstationId, "sink");
+  assert.ok(events.indexOf("started") < events.indexOf("step_completed"));
+  assert.equal(inventory.get("carrot").state, "washed");
+});
+
+test("does not commit a cooking step when its visual action presenter fails", async () => {
+  const { inventory, executor, cookingEngine, recipe } = setup();
+  executor.actionPresenter = {
+    async playStep() {
+      return { status: "interrupted" };
+    }
+  };
+  await assert.rejects(
+    executor.execute({ decision: { activity: "cook_recipe", recipeId: recipe.id } }),
+    /Action presentation did not complete/
+  );
+  assert.equal(inventory.get("carrot").state, "whole");
+  assert.equal([...cookingEngine.sessions.values()][0].state, "cancelled");
+});
