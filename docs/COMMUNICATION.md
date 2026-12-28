@@ -67,3 +67,14 @@ Provider credentials belong on the trusted server side. Never place API keys in 
 - A provider outage is visible and does not masquerade as an intelligent reply.
 - An external MCP client can read context and request permitted actions without creating a duplicate pet identity.
 - Reloading the page does not erase the canonical conversation or memory history.
+
+
+## MCP gateway contract
+
+`src/integration/mcp-gateway.js` defines three host-registered tools:
+
+- `talk_to_pet`: calls the same `ConversationService` used by the kitchen chat UI.
+- `get_pet_status`: reads the canonical OpenPet Core snapshot.
+- `request_pet_task`: queues a suggestion for the pet's own decision system. It does not directly execute a forced action.
+
+The MCP SDK transport is intentionally owned by the OpenPet host. The kitchen module exports transport-neutral tool definitions and handlers so it does not start a second pet runtime or duplicate the host's MCP server. The host must inject the existing core, shared conversation service, and autonomy task queue.
