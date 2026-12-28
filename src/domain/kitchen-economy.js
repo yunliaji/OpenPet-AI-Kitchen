@@ -51,7 +51,7 @@ export class KitchenEconomy {
 
   refreshFridge({ count = 4 } = {}) {
     if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("count must be a non-negative integer");
-    const pool = this.#catalog.map(item => ({ ...item }));
+    const pool = this.#catalog.filter(item => item.fridgeEligible !== false).map(item => ({ ...item }));
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(this.#random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
