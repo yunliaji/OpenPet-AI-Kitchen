@@ -167,3 +167,26 @@ test("inventory rejects invalid ingredient states", () => {
   const inventory = new Inventory([{ id: "carrot", name: "Carrot", quantity: 1, unit: "piece" }]);
   assert.throws(() => inventory.transform("carrot", "teleported"), /Invalid ingredient state/);
 });
+
+
+test("finite pantry staples run out after their declared number of uses", () => {
+  const inventory = new Inventory([
+    { id: "rice", name: "Rice", quantity: 10, unit: "uses" },
+    { id: "oil", name: "Oil", quantity: 15, unit: "uses" }
+  ]);
+  const engine = new CookingEngine({ inventory });
+  for (let day = 0; day < 10; day += 1) {
+    const session = engine.start({
+      id: `rice-meal-${day}`, name: "Rice meal", type: "fixed",
+      ingredients: [{ ingredientId: "rice", quantity: 1 }, { ingredientId: "oil", quantity: 1 }],
+      steps: [{ action: "cook", consume: [
+        { ingredientId: "rice", quantity: 1 },
+        { ingredientId: "oil", quantity: 1 }
+      ] }]
+    });
+    engine.advance(session.id, "cook");
+    engine.complete(session.id);
+  }
+  assert.equal(inventory.get("rice"), null);
+  assert.equal(inventory.get("oil").quantity, 5);
+});
