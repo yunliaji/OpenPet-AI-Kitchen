@@ -13,6 +13,7 @@ export class KitchenRecipeExecutor {
     kitchenWorld,
     navigatorProvider,
     layoutProvider,
+    itemTransferExecutor = null,
     onProgress = () => {}
   }) {
     if (typeof stateProvider?.getState !== "function") throw new TypeError("stateProvider.getState is required");
@@ -30,10 +31,13 @@ export class KitchenRecipeExecutor {
     }
     if (typeof navigatorProvider?.getNavigator !== "function") throw new TypeError("navigatorProvider.getNavigator is required");
     if (typeof layoutProvider?.getLayout !== "function") throw new TypeError("layoutProvider.getLayout is required");
+    if (itemTransferExecutor !== null && typeof itemTransferExecutor?.transfer !== "function") {
+      throw new TypeError("itemTransferExecutor.transfer is required when supplied");
+    }
 
     Object.assign(this, {
       stateProvider, cookingEngine, kitchenPlanner, workflow, movementController,
-      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, onProgress
+      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, itemTransferExecutor, onProgress
     });
   }
 
@@ -83,7 +87,38 @@ export class KitchenRecipeExecutor {
       for (const plannedStep of plan.steps) {
         if (signal?.aborted) throw new Error("Kitchen recipe execution was cancelled");
         const step = plan.recipe.steps[plannedStep.index];
-        const route = await this.movementController.moveAlongPath({
+        const transfers = step.transfers ?? [];
+        if (!Array.isArray(transfers)) throw new TypeError("step.transfers must be an array");
+        if (transfers.length > 0 && !this.itemTransferExecutor) {
+          throw new Error("Recipe requires ingredient transfers but no itemTransferExecutor is connected");
+        }
+        for (const transfer of transfers) {
+          if (!transfer || typeof transfer.ingredientId !== "string" ||
+              typeof transfer.sourceObjectId !== "string" ||
+              typeof transfer.sourceLocation !== "string" ||
+              typeof transfer.destinationLocation !== "string" ||
+              (transfer.destinationObjectId ?? plannedStep.workstationId) !== plannedStep.workstationId) {
+            throw new TypeError("Each step transfer must identify an ingredient, source and this step's workstation destination");
+          }
+          const transferResult = await this.itemTransferExecutor.transfer({
+            characterId,
+            ingredientId: transfer.ingredientId,
+            sourceObjectId: transfer.sourceObjectId,
+            destinationObjectId: plannedStep.workstationId,
+            sourceLocation: transfer.sourceLocation,
+            destinationLocation: transfer.destinationLocation,
+            signal
+          });
+          this.onProgress({
+            status: "ingredient_transferred",
+            stepIndex: plannedStep.index,
+            ingredientId: transfer.ingredientId,
+            destination: plannedStep.workstationId,
+            result: transferResult
+          });
+        }
+        const alreadyAtWorkstation = transfers.length > 0;
+        const route = alreadyAtWorkstation ? { status: "arrived" } : await this.movementController.moveAlongPath({
           characterId,
           path: structuredClone(plannedStep.path),
           targetCell: structuredClone(layout.workstationCells[plannedStep.workstationId]),
