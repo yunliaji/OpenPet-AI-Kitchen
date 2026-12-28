@@ -76,3 +76,13 @@ This repository now provides the adapter, conversation service, gateway, SDK reg
 
 
 The runtime composition factory also accepts `recipeExecutor`. When supplied, it installs a reserved `cook_recipe` handler that delegates to `KitchenRecipeExecutor` and forwards the cancellation signal. Other activity handlers (such as `eat`, `clean` and `rest`) remain explicitly host-owned. A host cannot override the recipe handler through the additional handlers map; this prevents a scripted placeholder from silently replacing verified movement-gated cooking.
+
+## Ingredient pickup and carrying adapter
+
+`KitchenItemTransferExecutor` connects inventory location changes to the canonical character and kitchen world. The host injects:
+- the canonical inventory and `KitchenWorld`;
+- a `KitchenPathFollower` backed by the real animated character controller;
+- a character provider exposing `getCharacter` and `setHeldItem`;
+- a layout provider exposing walkable `interactionCells` for each station.
+
+A transfer validates the ingredient's current source location, moves to and verifies the source station, reserves it, records the item as carried by the canonical character, then routes to and verifies the destination before placing it. If destination movement fails, the item remains explicitly carried and the error includes transfer evidence; it is not silently returned to inventory or teleported. The adapter does not draw or animate a held sprite itself: `setHeldItem` is the host hook for the canonical character's carry animation and held-object state.
