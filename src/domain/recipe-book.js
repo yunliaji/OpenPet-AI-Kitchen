@@ -90,6 +90,17 @@ export class RecipeBook {
     return { attempt: structuredClone(attempt), unlockedRecipe: null, artwork: null };
   }
 
+  resolveArtwork(artworkId, resolution) {
+    const allowed = ["discarded", "kept_for_human", "retry_planned"];
+    if (!allowed.includes(resolution)) throw new TypeError("invalid artwork resolution");
+    const artwork = this.#artworks.find(item => item.id === artworkId);
+    if (!artwork) throw new Error(`Unknown failed artwork: ${artworkId}`);
+    if (artwork.resolution) throw new Error("failed artwork has already been resolved");
+    artwork.resolution = resolution;
+    artwork.resolvedAt = new Date().toISOString();
+    return structuredClone(artwork);
+  }
+
   snapshot() {
     return {
       recipes: this.recipes,
