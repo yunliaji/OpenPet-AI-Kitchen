@@ -40,9 +40,14 @@ test("rejects failed live-state validation without executing", async () => {
 });
 
 test("rejects a recipe that became locked before dispatch", async () => {
-  const { dispatcher, executed } = setup({ decision: { activity: "cook_recipe", recipeId: "soup" } });
+  let cooked = false;
+  const dispatcher = new KitchenActionDispatcher({
+    stateProvider: { async getState() { return { unlockedRecipes: [] }; } },
+    validator: { async validate() { return { valid: true }; } },
+    handlers: { cook_recipe: { async execute() { cooked = true; } } }
+  });
   await assert.rejects(() => dispatcher.execute({ activity: "cook_recipe", recipeId: "soup" }), /no longer unlocked/);
-  assert.equal(executed.some(call => call[0] === "cook"), false);
+  assert.equal(cooked, false);
 });
 
 test("rejects unknown and no-action decisions", async () => {
