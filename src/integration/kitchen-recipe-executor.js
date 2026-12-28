@@ -14,6 +14,7 @@ export class KitchenRecipeExecutor {
     navigatorProvider,
     layoutProvider,
     itemTransferExecutor = null,
+    ingredientStager = null,
     onProgress = () => {}
   }) {
     if (typeof stateProvider?.getState !== "function") throw new TypeError("stateProvider.getState is required");
@@ -34,10 +35,13 @@ export class KitchenRecipeExecutor {
     if (itemTransferExecutor !== null && typeof itemTransferExecutor?.transfer !== "function") {
       throw new TypeError("itemTransferExecutor.transfer is required when supplied");
     }
+    if (ingredientStager !== null && typeof ingredientStager?.stageForStep !== "function") {
+      throw new TypeError("ingredientStager.stageForStep is required when supplied");
+    }
 
     Object.assign(this, {
       stateProvider, cookingEngine, kitchenPlanner, workflow, movementController,
-      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, itemTransferExecutor, onProgress
+      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, itemTransferExecutor, ingredientStager, onProgress
     });
   }
 
@@ -87,9 +91,17 @@ export class KitchenRecipeExecutor {
       for (const plannedStep of plan.steps) {
         if (signal?.aborted) throw new Error("Kitchen recipe execution was cancelled");
         const step = plan.recipe.steps[plannedStep.index];
-        const transfers = step.transfers ?? [];
-        if (!Array.isArray(transfers)) throw new TypeError("step.transfers must be an array");
-        if (transfers.length > 0 && !this.itemTransferExecutor) {
+        const explicitTransfers = step.transfers ?? [];
+        if (!Array.isArray(explicitTransfers)) throw new TypeError("step.transfers must be an array");
+        const automaticTransfers = this.ingredientStager
+          ? await this.ingredientStager.stageForStep({
+              recipe: plan.recipe, stepIndex: plannedStep.index,
+              workstationId: plannedStep.workstationId, characterId, signal,
+              skipIngredientIds: explicitTransfers.map(item => item?.ingredientId).filter(Boolean)
+            })
+          : [];
+        const transfers = [...automaticTransfers, ...explicitTransfers];
+        if (transfers.length > 0 && !this.itemTransferExecutor && !this.ingredientStager) {
           throw new Error("Recipe requires ingredient transfers but no itemTransferExecutor is connected");
         }
         for (const transfer of transfers) {
