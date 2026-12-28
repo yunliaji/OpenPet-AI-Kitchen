@@ -73,3 +73,6 @@ This repository now provides the adapter, conversation service, gateway, SDK reg
 
 
 `KitchenPathFollower` is the reference movement adapter for `KitchenRecipeExecutor`. It requests each waypoint from the host's animated `characterMover.moveToCell`, then re-reads the canonical character position and verifies that the requested cell was actually reached. A blocked or stuck waypoint can be marked in the navigator and replanned within a bounded retry limit. An `arrived` response without a matching canonical position is rejected as `movement_unverified`; the adapter never changes character coordinates itself. The host must provide the actual animation/movement implementation and may pass an AbortSignal to stop movement.
+
+
+The runtime composition factory also accepts `recipeExecutor`. When supplied, it installs a reserved `cook_recipe` handler that delegates to `KitchenRecipeExecutor` and forwards the cancellation signal. Other activity handlers (such as `eat`, `clean` and `rest`) remain explicitly host-owned. A host cannot override the recipe handler through the additional handlers map; this prevents a scripted placeholder from silently replacing verified movement-gated cooking.
