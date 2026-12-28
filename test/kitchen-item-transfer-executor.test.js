@@ -172,3 +172,30 @@ test("restores carried state when canonical read fails after release was request
   assert.equal(inventory.get("carrot").location, "carried:openpet-main");
   assert.equal((await originalGet("openpet-main")).heldItem.ingredientId, "carrot");
 });
+
+
+test("preserves the carried item when cancellation happens between pickup and destination", async () => {
+  const { inventory, characterProvider, executor } = setup();
+  const controller = new AbortController();
+  const originalMove = executor.pathFollower.moveAlongPath;
+  let moves = 0;
+  executor.pathFollower.moveAlongPath = async input => {
+    moves += 1;
+    const result = await originalMove(input);
+    if (moves === 1) controller.abort();
+    return result;
+  };
+  await assert.rejects(executor.transfer({
+    characterId: "openpet-main", ingredientId: "carrot",
+    sourceObjectId: "fridge", destinationObjectId: "prep-counter",
+    sourceLocation: "fridge", destinationLocation: "station:prep-counter",
+    signal: controller.signal
+  }), error => {
+    assert.match(error.message, /cancelled/);
+    assert.equal(error.transferEvidence.location, "carried:openpet-main");
+    assert.equal(error.transferEvidence.heldByCharacter, true);
+    return true;
+  });
+  assert.equal(inventory.get("carrot").location, "carried:openpet-main");
+  assert.equal((await characterProvider.getCharacter("openpet-main")).heldItem.ingredientId, "carrot");
+});
