@@ -98,3 +98,23 @@ test("refuses a locked or unavailable recipe before creating a cooking session",
   );
   assert.equal(cookingEngine.sessions.size, 0);
 });
+
+test("cancellation stops before a workstation step and preserves only verified evidence", async () => {
+  const { inventory, executor, cookingEngine, recipe } = setup();
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    executor.execute({
+      decision: { activity: "cook_recipe", recipeId: recipe.id },
+      signal: controller.signal
+    }),
+    error => {
+      assert.match(error.message, /cancelled/);
+      assert.equal(error.executionEvidence.executionStatus, "interrupted");
+      assert.equal(error.executionEvidence.executedSteps.length, 0);
+      return true;
+    }
+  );
+  assert.equal(inventory.get("carrot").state, "whole");
+  assert.equal([...cookingEngine.sessions.values()][0].state, "cancelled");
+});
