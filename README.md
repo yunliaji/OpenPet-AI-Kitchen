@@ -40,6 +40,7 @@ Objects are interactive world entities, not decorative background art.
 - `src/domain/inventory.js`: inventory operations and quantity checks
 - `src/domain/cooking.js`: cooking-session validation and state transitions
 - `test/domain.test.js`: tests for inventory and cooking invariants
+- `web/index.html`: responsive kitchen scene and character-animation preview (demo flow only; not yet connected to the OpenPet AI core)
 - `docs/`: product, architecture, character, cooking, and roadmap specifications
 
 ## Development
@@ -53,7 +54,7 @@ npm run check
 
 ## Project status
 
-The first domain-code foundation has been added. The current code is an initial standalone domain layer, not a complete kitchen runtime. It has not yet been integrated with OpenPet, and the tests have not yet been executed in a clean checkout. Scene rendering, character assets and animation, navigation, persistence, recipe catalogue, autonomy integration, and MCP tools remain unfinished.
+The first domain-code foundation has been added. The current code is an initial standalone domain layer, not a complete kitchen runtime. It has not yet been integrated with OpenPet, and the tests have not yet been executed in a clean checkout. The first responsive web-scene prototype is in `web/index.html`. It shows the kitchen layout, a stylized character, animated cooking-life steps, and sample status/inventory panels. Its current actions are a front-end demonstration, not real AI decisions or persisted kitchen actions. Character art, navigation, real inventory/cooking integration, persistence, recipe catalogue, autonomy integration, and MCP tools remain unfinished. The page is in the repository but is not hosted as a public live website yet.
 
 See:
 - [Architecture](docs/ARCHITECTURE.md)
