@@ -6,6 +6,7 @@ import { KitchenPlanner } from "../src/domain/kitchen-planner.js";
 import { KitchenEconomy } from "../src/domain/kitchen-economy.js";
 import { INGREDIENT_CATALOG } from "../src/domain/ingredient-catalog.js";
 import { KitchenNavigator } from "../src/domain/navigation.js";
+import { KitchenPathFollower } from "../src/integration/kitchen-path-follower.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
 const fridgePanel=document.querySelector("#fridge-stock"),shopPanel=document.querySelector("#shop-items"),coinBalance=document.querySelector("#coin-balance");
@@ -81,7 +82,7 @@ const recipe={
  ]
 };
 const cellToSvg=cell=>({x:40+cell.x*80,y:(cell.y-1)*48});
-let currentCell={x:4,y:1},running=false,cancelRequested=false,session=null;
+let currentCell={x:4,y:1},running=false,cancelRequested=false,session=null,movementAbortController=null;
 function publishExecution(status,recipe,executedSteps,error=null){
  window.dispatchEvent(new CustomEvent("openpet:kitchen-execution",{detail:{
   session:session?{id:session.id,state:session.state}:null,
@@ -93,20 +94,38 @@ function publishExecution(status,recipe,executedSteps,error=null){
  }}));
 }
 function renderPosition(cell){const p=cellToSvg(cell);pet.setAttribute("transform",`translate(${p.x} ${p.y})`)}
+const pathFollower=new KitchenPathFollower({
+ characterProvider:{async getCharacter(){const p=cellToSvg(currentCell);return {cell:{...currentCell},position:{...p}}}},
+ navigatorProvider:{async getNavigator(){return navigator}},
+ characterMover:{async moveToCell({targetCell,signal}){
+  if(signal?.aborted||cancelRequested)return {status:"cancelled"};
+  const from=cellToSvg(currentCell),to=cellToSvg(targetCell);
+  pet.setAttribute("class",to.x<from.x?"walking facing-left":"walking");
+  for(let frame=1;frame<=12;frame++){
+   if(signal?.aborted||cancelRequested)return {status:"cancelled"};
+   const progress=frame/12;
+   pet.setAttribute("transform",`translate(${from.x+(to.x-from.x)*progress} ${from.y+(to.y-from.y)*progress})`);
+   await wait(22);
+  }
+  currentCell={...targetCell};
+  renderPosition(currentCell);
+  return {status:"arrived"};
+ }}
+});
+
 function setStatus(s){locationLabel.textContent=s.location;action.textContent=s.action;thought.textContent=s.thought;caption.textContent=s.caption;mood.textContent=s.mood;pet.setAttribute("class",s.cls)}
 function addLog(message){const li=document.createElement("li"),small=document.createElement("small");li.append(document.createTextNode(message));small.textContent="刚刚";li.append(small);log.prepend(li);while(log.children.length>5)log.lastElementChild.remove()}
 function renderInventory(){ingredientsPanel.replaceChildren(...inventory.list().map(item=>{const row=document.createElement("div");row.textContent=`${item.name} · ${item.state}`;const count=document.createElement("b");count.textContent=`${item.quantity}${item.unit}`;row.append(count);return row}))}
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function walkTo(goal,label){
- const route=navigator.createRoute(currentCell,goal);
- if(route.status!=="found"&&route.status!=="already_there"){addLog(`无法到达${label}：路线被阻挡。`);return false}
- while(route.path.length){if(cancelRequested)return false;const next=route.path.shift(),before=cellToSvg(currentCell),after=cellToSvg(next);pet.setAttribute("class",after.x<before.x?"walking facing-left":"walking");renderPosition(next);await wait(420);currentCell=next}
+ const result=await pathFollower.moveAlongPath({characterId:"openpet-preview",targetCell:goal,reason:"local_preview",signal:movementAbortController?.signal});
+ if(result.status!=="arrived"){if(result.status!=="cancelled")addLog(`无法到达${label}：${result.status}。`);return false}
  return true
 }
 function setBusy(busy){running=busy;play.disabled=busy;reset.disabled=busy;play.textContent=busy?"小机正在真实操作…":"让小机决定做什么 ↗"}
 async function runCooking(){
  if(running)return;
- cancelRequested=false;setBusy(true);
+ cancelRequested=false;movementAbortController=new AbortController();setBusy(true);
  let selectedRecipe=null;
  let executedSteps=[];
  try{
@@ -153,10 +172,10 @@ async function runCooking(){
    publishExecution("technical_error",selectedRecipe,executedSteps,new Error("Kitchen execution stopped before completion"));
   }
  }catch(error){if(session)publishExecution("technical_error",selectedRecipe,executedSteps,error);addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
- finally{setBusy(false);renderInventory();saveEconomy()}
+ finally{movementAbortController=null;setBusy(false);renderInventory();saveEconomy()}
 }
 play.addEventListener("click",runCooking);
-reset.addEventListener("click",()=>{if(running){cancelRequested=true;return}currentCell={x:4,y:1};renderPosition(currentCell);pet.setAttribute("class","");action.textContent="观察厨房";locationLabel.textContent="料理台附近";thought.textContent="先熟悉一下环境。";caption.textContent="小机回到初始位置。";mood.textContent="心情平静 · 精神不错";addLog("小机回到初始位置。")});
+reset.addEventListener("click",()=>{if(running){cancelRequested=true;movementAbortController?.abort();return}currentCell={x:4,y:1};renderPosition(currentCell);pet.setAttribute("class","");action.textContent="观察厨房";locationLabel.textContent="料理台附近";thought.textContent="先熟悉一下环境。";caption.textContent="小机回到初始位置。";mood.textContent="心情平静 · 精神不错";addLog("小机回到初始位置。")});
 renderPosition(currentCell);renderInventory();renderEconomy();saveEconomy();
 setInterval(()=>{economy.refreshFridge({count:2});renderEconomy();saveEconomy();addLog("冰箱补充了新一批随机食材。")},5*60*1000);
 setInterval(()=>{const day=todayKey()+1;while(economy.status.day<day){const result=economy.advanceDay({dailyCoins:{min:8,max:18},fridgeCount:2});addLog(`新的一天，小机获得 ${result.granted} 枚金币。`)}renderEconomy();saveEconomy()},60*1000);
