@@ -14,6 +14,7 @@ export class FailedCookingDecision {
     if (!CHOICES.has(choice)) throw new TypeError("choice must be discard, keep_for_human or retry");
     const artwork = this.recipeBook.artworks.find(item => item.id === artworkId);
     if (!artwork) throw new Error(`Unknown failed artwork: ${artworkId}`);
+    if (artwork.resolution) throw new Error("failed artwork has already been resolved");
     let result;
     if (choice === "retry") {
       if (!planner || !retryProposal || !inventory) throw new TypeError("retry requires a planner, a new proposal and current inventory");
@@ -26,6 +27,9 @@ export class FailedCookingDecision {
         note: "Preserved for display/hand-off; this choice does not certify edibility."
       };
     } else result = { displayStatus: "discarded" };
+    const resolution = choice === "discard" ? "discarded" :
+      choice === "keep_for_human" ? "kept_for_human" : "retry_planned";
+    this.recipeBook.resolveArtwork(artworkId, resolution);
     const decision = {
       id: `failed-decision-${this.#decisions.length + 1}`,
       artworkId, choice, reason, result, createdAt: new Date().toISOString()
