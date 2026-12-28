@@ -95,3 +95,10 @@ Recipe steps may declare a `transfers` array. Each entry identifies an existing 
 The transfer adapter also reconciles uncertain host acknowledgments. If a canonical character read fails after pickup or release, it attempts a compensating held-item update and verifies the resulting state before changing the inventory location back. If verification remains unavailable, transfer evidence reports `canonicalStateVerified: false` and uses a null `heldByCharacter` value rather than claiming certainty. This protects the host's canonical character state from being silently treated as confirmed.
 
 The transfer contract is also cancellation-safe: cancellation before pickup leaves the ingredient at its source; cancellation after confirmed pickup leaves it in `carried:<characterId>` with the canonical held-item state intact. The caller can resume or recover that carried item later; it must not silently return it to a station the character never reached.
+
+
+## Automatic ingredient staging
+
+`KitchenIngredientStager` can be injected into `KitchenRecipeExecutor` alongside the real `KitchenItemTransferExecutor`. Before a recipe step that consumes or transforms an ingredient, it reads the ingredient's current canonical inventory location and transfers it to `station:<workstationId>`. Ingredients already at that workstation are left in place; ingredients used at a later station are transferred from their then-current station. The host must inject `sourceStationResolver({ location, ingredient, recipe, stepIndex, workstationId })` to map each storage location to a real `KitchenWorld` object ID. Unknown locations fail closed before the cooking action. Items carried by the character are not mistaken for stored stock and must be explicitly placed first. Staging changes location only; quantity and prepared state change only after the validated cooking step succeeds. Explicit per-step `transfers` remain supported and take precedence for the ingredient IDs they name.
+
+This adapter is an execution primitive, not a visual renderer. The host's `KitchenItemTransferExecutor` and character controller still provide the actual movement and held-item presentation.
