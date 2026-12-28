@@ -93,6 +93,9 @@ export class KitchenRecipeExecutor {
         const step = plan.recipe.steps[plannedStep.index];
         const explicitTransfers = step.transfers ?? [];
         if (!Array.isArray(explicitTransfers)) throw new TypeError("step.transfers must be an array");
+        if (explicitTransfers.length > 0 && !this.itemTransferExecutor) {
+          throw new Error("Recipe declares explicit transfers but no itemTransferExecutor is connected");
+        }
         const automaticTransfers = this.ingredientStager
           ? await this.ingredientStager.stageForStep({
               recipe: plan.recipe, stepIndex: plannedStep.index,
@@ -100,11 +103,16 @@ export class KitchenRecipeExecutor {
               skipIngredientIds: explicitTransfers.map(item => item?.ingredientId).filter(Boolean)
             })
           : [];
-        const transfers = [...automaticTransfers, ...explicitTransfers];
-        if (transfers.length > 0 && !this.itemTransferExecutor && !this.ingredientStager) {
-          throw new Error("Recipe requires ingredient transfers but no itemTransferExecutor is connected");
+        for (const staged of automaticTransfers) {
+          this.onProgress({
+            status: "ingredient_transferred",
+            stepIndex: plannedStep.index,
+            ingredientId: staged.ingredientId,
+            destination: plannedStep.workstationId,
+            result: staged.result
+          });
         }
-        for (const transfer of transfers) {
+        for (const transfer of explicitTransfers) {
           if (!transfer || typeof transfer.ingredientId !== "string" ||
               typeof transfer.sourceObjectId !== "string" ||
               typeof transfer.sourceLocation !== "string" ||
@@ -129,6 +137,7 @@ export class KitchenRecipeExecutor {
             result: transferResult
           });
         }
+        const transfers = [...automaticTransfers, ...explicitTransfers];
         const alreadyAtWorkstation = transfers.length > 0;
         const route = alreadyAtWorkstation ? { status: "arrived" } : await this.movementController.moveAlongPath({
           characterId,
