@@ -18,14 +18,17 @@ export class KitchenWorkflow {
     }
 
     this.kitchenWorld.beginInteraction(characterId, character, workstationId, action);
+    let result;
     try {
-      const result = this.cookingEngine.advance(sessionId, action);
-      this.kitchenWorld.endInteraction(characterId, workstationId, step.phase ?? "idle");
-      return { session: result, workstation: this.kitchenWorld.getObject(workstationId) };
+      result = this.cookingEngine.advance(sessionId, action);
     } catch (error) {
       // Release the station, but never report the failed action as completed.
       this.kitchenWorld.endInteraction(characterId, workstationId, "idle");
       throw error;
     }
+    const workstation = this.kitchenWorld.endInteraction(
+      characterId, workstationId, step.phase ?? "idle"
+    );
+    return { session: result, workstation };
   }
 }
