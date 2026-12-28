@@ -98,3 +98,12 @@ The workflow does not move the character by itself. Navigation remains responsib
 The planner returns either a validated recipe plan with ordered workstation routes, or `no_feasible_recipe` with reasons for rejected candidates. It does not consume or transform inventory, unlock recipes, or fabricate missing resources. OpenPet remains responsible for the pet's intent and preferences; this planner only validates whether the proposed kitchen activity is currently possible.
 
 Candidates are ranked deterministically: an explicit preferred recipe receives a preference bonus, optional recipe priority is considered, shorter routes are favored, and recipe ID breaks ties. A host may use the selected plan to start the existing CookingEngine session and execute each step through KitchenWorkflow after navigation reaches its workstation.
+
+
+## 10. Daily economy, fridge rotation and shopping
+
+`KitchenEconomy` owns the kitchen wallet, daily allowance, rotating fridge stock and ingredient shop. Daily coins are randomly granted once per kitchen day. Unspent coins remain in the wallet and carry over; the next day's allowance is added rather than replacing the balance.
+
+The fridge receives a random subset of the shop catalogue on refresh. The preview refreshes it every five minutes and on a new calendar day. The shop sells actual ingredient stock into the shared inventory; purchases deduct coins only after the inventory accepts the item. If a recipe is unavailable from current stock, the planner can be run again after shopping to see whether the desired recipe has become feasible.
+
+The economy exposes `snapshot()` and `restore()` so the host can persist wallet, day and fridge state. The browser preview currently stores this snapshot in local storage. A production OpenPet host should persist the same snapshot through its canonical state/storage adapter rather than treating browser storage as long-term memory.
