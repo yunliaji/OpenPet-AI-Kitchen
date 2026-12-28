@@ -34,7 +34,7 @@ export const KITCHEN_FURNITURE = Object.freeze([
     id: "dining-table",
     name: "餐桌",
     cells: [{ x: 8, y: 2 }, { x: 9, y: 2 }],
-    interactionCells: [{ x: 8, y: 1 }, { x: 9, y: 1 }]
+    interactionCells: [{ x: 7, y: 2 }, { x: 10, y: 2 }]
   }
 ]);
 
