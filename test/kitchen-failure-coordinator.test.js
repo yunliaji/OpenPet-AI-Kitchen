@@ -32,6 +32,7 @@ test("asks the injected canonical decision provider and applies its discard choi
   assert.equal(calls.length, 1);
   assert.equal(calls[0].context.petContext, undefined);
   assert.equal(result.decision.choice, "discard");
+  assert.equal(result.artwork.resolution, "discarded");
   assert.equal(result.provider, "canonical-openpet-decision");
 });
 
