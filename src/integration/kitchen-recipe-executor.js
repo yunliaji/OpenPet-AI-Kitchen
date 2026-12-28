@@ -15,6 +15,7 @@ export class KitchenRecipeExecutor {
     layoutProvider,
     itemTransferExecutor = null,
     ingredientStager = null,
+    actionPresenter = null,
     onProgress = () => {}
   }) {
     if (typeof stateProvider?.getState !== "function") throw new TypeError("stateProvider.getState is required");
@@ -38,10 +39,13 @@ export class KitchenRecipeExecutor {
     if (ingredientStager !== null && typeof ingredientStager?.stageForStep !== "function") {
       throw new TypeError("ingredientStager.stageForStep is required when supplied");
     }
+    if (actionPresenter !== null && typeof actionPresenter?.playStep !== "function") {
+      throw new TypeError("actionPresenter.playStep is required when supplied");
+    }
 
     Object.assign(this, {
       stateProvider, cookingEngine, kitchenPlanner, workflow, movementController,
-      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, itemTransferExecutor, ingredientStager, onProgress
+      characterProvider, kitchenWorld, navigatorProvider, layoutProvider, itemTransferExecutor, ingredientStager, actionPresenter, onProgress
     });
   }
 
@@ -153,6 +157,34 @@ export class KitchenRecipeExecutor {
         const currentCharacter = await this.characterProvider.getCharacter(characterId);
         if (!this.kitchenWorld.canInteract(currentCharacter, plannedStep.workstationId)) {
           throw new Error(`Character is not in interaction range: ${plannedStep.workstationId}`);
+        }
+
+        if (this.actionPresenter) {
+          this.onProgress({
+            status: "action_presentation_started",
+            stepIndex: plannedStep.index,
+            action: step.action,
+            phase: step.phase ?? "preparing",
+            workstationId: plannedStep.workstationId
+          });
+          const presentation = await this.actionPresenter.playStep({
+            characterId,
+            action: step.action,
+            phase: step.phase ?? "preparing",
+            workstationId: plannedStep.workstationId,
+            stepIndex: plannedStep.index,
+            signal
+          });
+          if (presentation?.status !== "completed") {
+            throw new Error(`Action presentation did not complete: ${step.action}`);
+          }
+          if (signal?.aborted) throw new Error("Kitchen recipe execution was cancelled during action presentation");
+          this.onProgress({
+            status: "action_presentation_completed",
+            stepIndex: plannedStep.index,
+            action: step.action,
+            workstationId: plannedStep.workstationId
+          });
         }
 
         const result = this.workflow.executeStep({
