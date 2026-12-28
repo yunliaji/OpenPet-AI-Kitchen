@@ -37,13 +37,17 @@ test("composes the canonical coordinator, strict dispatcher and bounded runtime"
   assert.ok(events.includes("thinking"));
 });
 
-test("composition fails closed when concrete activity handlers are missing", () => {
-  assert.throws(() => createKitchenAutonomyRuntime({
+test("composed dispatcher fails closed when a concrete activity handler is missing", async () => {
+  const composed = createKitchenAutonomyRuntime({
     contextProvider: { async getContext() { return {}; } },
     decisionProvider: { async decide() { return { activity: "eat" }; } },
     experimentPlanner: { propose() {} },
     stateProvider: { async getState() { return {}; } },
     validator: { async validate() { return { valid: true }; } },
     handlers: {}
-  }), /activity handlers/);
+  });
+  await assert.rejects(
+    composed.actionDispatcher.execute({ activity: "eat" }),
+    /No concrete handler is registered/
+  );
 });
