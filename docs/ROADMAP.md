@@ -34,6 +34,7 @@ Acceptance: deterministic tests pass and prove that resources cannot be fabricat
 - [x] Implement grid navigation and bounded obstacle replanning adapter.
 - [x] Animate local preview movement through the verified path follower.
 - [x] Add a validated inventory-backed pickup, carrying, and placement adapter.
+- [x] Connect recipe-step transfer declarations to the real item-transfer executor.
 - [ ] Connect movement adapter to OpenPet's actual animated character controller.
 - [ ] Wire pickup and placement to the real OpenPet character held-item animation and canonical world state.
 
