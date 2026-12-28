@@ -4,6 +4,7 @@ import { KitchenWorld } from "../src/domain/kitchen-world.js";
 import { KitchenWorkflow } from "../src/domain/kitchen-workflow.js";
 import { KitchenPlanner } from "../src/domain/kitchen-planner.js";
 import { KitchenEconomy } from "../src/domain/kitchen-economy.js";
+import { INGREDIENT_CATALOG } from "../src/domain/ingredient-catalog.js";
 import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
 
@@ -14,17 +15,16 @@ const inventory=new Inventory([
  {id:"carrot",name:"胡萝卜",quantity:2,unit:"根",state:"whole"},
  {id:"tomato",name:"番茄",quantity:3,unit:"个",state:"whole"},
  {id:"egg",name:"鸡蛋",quantity:4,unit:"个",state:"whole"},
- {id:"flour",name:"面粉",quantity:1,unit:"袋",state:"whole"}
+ {id:"flour",name:"面粉",quantity:10,unit:"次",state:"whole"},
+ {id:"rice",name:"大米",quantity:10,unit:"次",state:"whole"},
+ {id:"oil",name:"食用油",quantity:15,unit:"次",state:"whole"},
+ {id:"salt",name:"食盐",quantity:20,unit:"次",state:"whole"},
+ {id:"soy-sauce",name:"酱油",quantity:12,unit:"次",state:"whole"}
 ]);
 const stationIds=["fridge","prep-counter","stove","sink","dining-table"];
 const stations=stationIds.map(id=>{const cell=getInteractionCell(id);const furniture=KITCHEN_FURNITURE.find(item=>item.id===id);return {id,name:furniture.name,kind:"workstation",zone:id,position:cell,interactionRange:.1}});
 const kitchenWorld=new KitchenWorld(stations);
-const shopCatalog=[
- {id:"carrot",name:"胡萝卜",price:3,quantity:2,unit:"根"},
- {id:"tomato",name:"番茄",price:4,quantity:2,unit:"个"},
- {id:"egg",name:"鸡蛋",price:5,quantity:2,unit:"个"},
- {id:"flour",name:"面粉",price:6,quantity:1,unit:"袋"}
-];
+const shopCatalog=INGREDIENT_CATALOG;
 const storageKey="openpet-kitchen-economy-v1";
 const todayKey=()=>Math.floor(Date.now()/86400000);
 const currentDay=todayKey()+1;
@@ -39,27 +39,33 @@ function saveEconomy(){localStorage.setItem(storageKey,JSON.stringify(economy.sn
 function renderEconomy(){
  coinBalance.textContent=String(economy.status.coins);
  fridgePanel.replaceChildren(...economy.fridgeStock.map(item=>{const row=document.createElement("div");row.textContent=item.name;const qty=document.createElement("b");qty.textContent=`${item.quantity}${item.unit}`;row.append(qty);return row}));
- shopPanel.replaceChildren(...economy.shopCatalog.map(item=>{const row=document.createElement("div");row.textContent=`${item.name} · ${item.price} 金币`;const buy=document.createElement("button");buy.type="button";buy.textContent="购买";buy.addEventListener("click",()=>{try{economy.purchase(item.id,inventory,1);renderInventory();renderEconomy();saveEconomy();addLog(`购买了${item.name}，花费 ${item.price} 金币。`)}catch(error){addLog(error.message==="Not enough coins"?"金币不足，暂时买不起。":error.message)}});row.append(buy);return row}));
+ shopPanel.replaceChildren(...economy.shopCatalog.map(item=>{const row=document.createElement("div");row.textContent=`${item.name} · ${item.category} · ${item.quantity}${item.unit}/包 · ${item.price} 金币`;const buy=document.createElement("button");buy.type="button";buy.textContent="购买";buy.addEventListener("click",()=>{try{economy.purchase(item.id,inventory,1);renderInventory();renderEconomy();saveEconomy();addLog(`购买了${item.name}，花费 ${item.price} 金币。`)}catch(error){addLog(error.message==="Not enough coins"?"金币不足，暂时买不起。":error.message)}});row.append(buy);return row}));
 }
 const cookingEngine=new CookingEngine({inventory});
 const workflow=new KitchenWorkflow({cookingEngine,kitchenWorld});
 const planner=new KitchenPlanner();
 const workstationCells=Object.fromEntries(stationIds.map(id=>[id,getInteractionCell(id)]));
 const recipes=[
- {id:"carrot-dish",name:"胡萝卜料理",type:"fixed",priority:2,ingredients:[{ingredientId:"carrot",quantity:1}],steps:[
-  {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"carrot",from:"whole",to:"washed"}]},
-  {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"carrot",from:"washed",to:"chopped"}]},
-  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"carrot",from:"chopped",to:"cooked"}]}
- ]},
- {id:"tomato-egg",name:"番茄炒蛋",type:"fixed",priority:3,ingredients:[{ingredientId:"tomato",quantity:1},{ingredientId:"egg",quantity:1}],steps:[
-  {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"tomato",from:"whole",to:"washed"}]},
-  {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"tomato",from:"washed",to:"chopped"}]},
-  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"tomato",from:"chopped",to:"cooked"},{ingredientId:"egg",from:"whole",to:"cooked"}]}
- ]},
- {id:"simple-pancake",name:"简易面饼",type:"fixed",priority:1,ingredients:[{ingredientId:"flour",quantity:1},{ingredientId:"egg",quantity:1}],steps:[
-  {action:"mix",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"flour",from:"whole",to:"mixed"},{ingredientId:"egg",from:"whole",to:"mixed"}]},
-  {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"flour",from:"mixed",to:"cooked"},{ingredientId:"egg",from:"mixed",to:"cooked"}]}
- ]}
+ {id:"carrot-dish",name:"胡萝卜料理",type:"fixed",priority:2,
+  ingredients:[{ingredientId:"carrot",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1}],
+  steps:[
+   {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"carrot",from:"whole",to:"washed"}]},
+   {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"carrot",from:"washed",to:"chopped"}]},
+   {action:"cook",phase:"cooking",workstationId:"stove",consume:[{ingredientId:"carrot",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1}]}
+  ]},
+ {id:"tomato-egg",name:"番茄炒蛋",type:"fixed",priority:3,
+  ingredients:[{ingredientId:"tomato",quantity:1},{ingredientId:"egg",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1},{ingredientId:"soy-sauce",quantity:1}],
+  steps:[
+   {action:"wash",phase:"preparing",workstationId:"sink",transform:[{ingredientId:"tomato",from:"whole",to:"washed"}]},
+   {action:"chop",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"tomato",from:"washed",to:"chopped"}]},
+   {action:"cook",phase:"cooking",workstationId:"stove",consume:[{ingredientId:"tomato",quantity:1},{ingredientId:"egg",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1},{ingredientId:"soy-sauce",quantity:1}]}
+  ]},
+ {id:"simple-pancake",name:"简易面饼",type:"fixed",priority:1,
+  ingredients:[{ingredientId:"flour",quantity:2},{ingredientId:"egg",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1}],
+  steps:[
+   {action:"mix",phase:"preparing",workstationId:"prep-counter",transform:[{ingredientId:"flour",from:"whole",to:"mixed"},{ingredientId:"egg",from:"whole",to:"mixed"}]},
+   {action:"cook",phase:"cooking",workstationId:"stove",consume:[{ingredientId:"flour",quantity:2},{ingredientId:"egg",quantity:1},{ingredientId:"oil",quantity:1},{ingredientId:"salt",quantity:1}]}
+  ]}
 ];
 const recipe={
  id:"carrot-soup-prep",name:"胡萝卜料理",type:"fixed",
