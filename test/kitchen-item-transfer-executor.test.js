@@ -182,7 +182,7 @@ test("preserves the carried item when cancellation happens between pickup and de
   executor.pathFollower.moveAlongPath = async input => {
     moves += 1;
     const result = await originalMove(input);
-    if (moves === 1) controller.abort();
+    if (moves === 2) controller.abort();
     return result;
   };
   await assert.rejects(executor.transfer({
