@@ -27,11 +27,14 @@ attachKitchenToOpenPet({
 });
 ```
 
-The function wires one `OpenPetCoreAdapter` into both conversation context and memory writes, creates the gateway, and registers the tools on the existing MCP server. It does not create another identity, model runtime, memory store, task engine, MCP server, or transport.
+The function wires one `OpenPetCoreAdapter` into conversation, cooking assessment, failure decisions and shared memory writes, creates the gateway, and registers the tools on the existing MCP server. It returns `assessmentProvider`, `failureDecisionProvider` and `memoryAdapter` for the kitchen runtime to inject into its domain coordinators. It does not create another identity, model runtime, memory store, task engine, MCP server, or transport.
 
 The host must provide:
 - `core.getPetSnapshot({ sessionId, userMessage? })` returning the canonical identity and current context.
 - `core.recordConversation(entry)` writing into the existing shared memory policy.
+- `core.assessCookingResult(input)` evaluating cooking outcomes from actual executed-step evidence.
+- `core.decideKitchenFailure(input)` choosing the pet's follow-up for a verified failed experiment.
+- `core.recordKitchenEvent(event)` persisting kitchen outcomes into the same canonical memory system.
 - `modelProvider.generate({ messages, responseMode })` using the host's configured model.
 - `taskQueue.submitRequest({ sessionId, request, priority, source, mode })` for autonomy review.
 - The host's existing MCP SDK server.
