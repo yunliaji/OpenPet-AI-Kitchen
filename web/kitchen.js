@@ -120,8 +120,8 @@ async function runCooking(){
   selectedRecipe=selected;
   executedSteps=[];
   session=cookingEngine.start(selected);
-  addLog(`小机检查库存和路线后，决定制作：${selected.name}。`);
-  setStatus({location:"厨房",action:`决定制作：${selected.name}`,thought:decision.plan.reason,caption:`小机自主选择了「${selected.name}」，正在规划操作顺序。`,mood:"专注 · 已制定计划",cls:""});
+  addLog(`本地规划器根据库存和路线选中：${selected.name}。`);
+  setStatus({location:"厨房",action:`决定制作：${selected.name}`,thought:decision.plan.reason,caption:`本地规划器选中了「${selected.name}」，正在模拟操作顺序。`,mood:"专注 · 已制定计划",cls:""});
   const labels={wash:"清洗食材",chop:"切配食材",slice:"切片",dice:"切丁",mix:"混合食材",cook:"烹饪料理"};
   for(const plannedStep of decision.plan.steps){
    if(cancelRequested)break;
@@ -143,7 +143,7 @@ async function runCooking(){
   if(!cancelRequested&&session?.state==="ready_to_serve"){
    session=cookingEngine.complete(session.id);
    publishExecution("completed",selectedRecipe,executedSteps);
-   setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`小机完成了自主选择的料理：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
+   setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`厨房模拟完成：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
    addLog(`${selected.name}完成，食材状态已记录。`);
   }else if(cancelRequested){
    if(session && !["completed","cancelled","failed"].includes(session.state))session=cookingEngine.cancel(session.id);
