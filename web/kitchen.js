@@ -139,7 +139,7 @@ async function runCooking(){
    setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`小机完成了自主选择的料理：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
    addLog(`${selected.name}完成，食材状态已记录。`);
   }else if(cancelRequested){publishExecution("interrupted",selected,executedSteps);addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
- }catch(error){if(session)publishExecution("technical_error",session.recipe??null,[],error);addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
+ }catch(error){if(session)publishExecution("technical_error",selectedRecipe,executedSteps,error);addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
  finally{setBusy(false);renderInventory();saveEconomy()}
 }
 play.addEventListener("click",runCooking);
