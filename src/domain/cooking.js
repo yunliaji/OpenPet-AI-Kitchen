@@ -17,6 +17,22 @@ function aggregateConsumption(requirements = []) {
   return [...totals].map(([ingredientId, quantity]) => ({ ingredientId, quantity }));
 }
 
+function validateTransforms(transforms = []) {
+  if (!Array.isArray(transforms)) throw new TypeError("step.transform must be an array");
+  const seen = new Set();
+  return transforms.map(item => {
+    if (!item || typeof item.ingredientId !== "string" || typeof item.from !== "string" || typeof item.to !== "string") {
+      throw new TypeError("Each transform requires ingredientId, from and to");
+    }
+    const states = ["whole", "washed", "chopped", "sliced", "diced", "mixed", "cooked"];
+    if (!states.includes(item.from) || !states.includes(item.to)) throw new TypeError("Ingredient transform contains an invalid state");
+    if (item.from === item.to) throw new Error("Ingredient transform must change state");
+    if (seen.has(item.ingredientId)) throw new Error(`Duplicate ingredient transform: ${item.ingredientId}`);
+    seen.add(item.ingredientId);
+    return structuredClone(item);
+  });
+}
+
 export class CookingEngine {
   constructor({ inventory, availableTools = [], availableAppliances = [] }) {
     if (!inventory) throw new TypeError("inventory is required");
@@ -43,6 +59,11 @@ export class CookingEngine {
     }
 
     const stepConsumption = recipe.steps.map(step => aggregateConsumption(step.consume));
+    const stepTransforms = recipe.steps.map(step => validateTransforms(step.transform));
+    const declaredIds = new Set(recipe.ingredients.map(item => item.ingredientId));
+    for (const transforms of stepTransforms) for (const item of transforms) {
+      if (!declaredIds.has(item.ingredientId)) throw new Error(`Recipe steps transform undeclared ingredient: ${item.ingredientId}`);
+    }
     const declared = new Map(recipe.ingredients.map(item => [item.ingredientId, item.quantity]));
     const planned = new Map();
     for (const requirements of stepConsumption) {
@@ -64,6 +85,7 @@ export class CookingEngine {
       currentStep: 0,
       steps: recipe.steps,
       stepConsumption,
+      stepTransforms,
       consumedSteps: [],
       createdAt: new Date().toISOString()
     };
@@ -82,16 +104,18 @@ export class CookingEngine {
 
     if (!session.consumedSteps.includes(stepIndex)) {
       const requirements = session.stepConsumption[stepIndex];
-      // Validate the complete step before consuming anything, so a failed
-      // validation never partially removes ingredients from inventory.
-      for (const requirement of requirements) {
-        if (!this.inventory.has(requirement.ingredientId, requirement.quantity)) {
-          throw new Error(`Missing ingredient: ${requirement.ingredientId}`);
-        }
+      const transforms = session.stepTransforms[stepIndex];
+      // Preflight all operations before mutating inventory.
+      for (const item of transforms) {
+        const ingredient = this.inventory.get(item.ingredientId);
+        if (!ingredient) throw new Error(`Ingredient not found: ${item.ingredientId}`);
+        if (ingredient.state !== item.from) throw new Error(`Invalid ingredient state for ${item.ingredientId}: expected ${item.from}, found ${ingredient.state}`);
       }
       for (const requirement of requirements) {
-        this.inventory.consume(requirement.ingredientId, requirement.quantity);
+        if (!this.inventory.has(requirement.ingredientId, requirement.quantity)) throw new Error(`Missing ingredient: ${requirement.ingredientId}`);
       }
+      for (const item of transforms) this.inventory.transform(item.ingredientId, item.to, item.from);
+      for (const requirement of requirements) this.inventory.consume(requirement.ingredientId, requirement.quantity);
       session.consumedSteps.push(stepIndex);
     }
 
