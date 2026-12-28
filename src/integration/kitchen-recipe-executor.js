@@ -37,7 +37,7 @@ export class KitchenRecipeExecutor {
     });
   }
 
-  async execute({ decision }) {
+  async execute({ decision, signal } = {}) {
     if (decision?.activity !== "cook_recipe" || typeof decision.recipeId !== "string") {
       throw new TypeError("cook_recipe decision requires recipeId");
     }
@@ -81,12 +81,14 @@ export class KitchenRecipeExecutor {
 
     try {
       for (const plannedStep of plan.steps) {
+        if (signal?.aborted) throw new Error("Kitchen recipe execution was cancelled");
         const step = plan.recipe.steps[plannedStep.index];
         const route = await this.movementController.moveAlongPath({
           characterId,
           path: structuredClone(plannedStep.path),
           targetCell: structuredClone(layout.workstationCells[plannedStep.workstationId]),
-          reason: "kitchen_workstation"
+          reason: "kitchen_workstation",
+          signal
         });
         if (route?.status !== "arrived") {
           throw new Error(`Character did not reach workstation: ${plannedStep.workstationId}`);
