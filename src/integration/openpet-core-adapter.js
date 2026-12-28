@@ -34,6 +34,13 @@ export class OpenPetCoreAdapter {
     };
   }
 
+  async decideKitchenActivity(input) {
+    if (typeof this.core.decideKitchenActivity !== "function") {
+      throw new Error("Canonical OpenPet Core must implement decideKitchenActivity(input)");
+    }
+    return this.core.decideKitchenActivity({ ...input, source: "openpet-ai-kitchen" });
+  }
+
   async assessCookingResult(input) {
     if (typeof this.core.assessCookingResult !== "function") {
       throw new Error("Canonical OpenPet Core must implement assessCookingResult(input)");
