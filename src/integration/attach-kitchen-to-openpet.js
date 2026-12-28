@@ -22,6 +22,9 @@ export function attachKitchenToOpenPet({ mcpServer, core, modelProvider, taskQue
   const gateway = createKitchenMcpGateway({ core, conversationService, taskQueue });
   // Delegate to the host's one canonical OpenPet brain.
   // No kitchen-specific model or memory store is created.
+  const autonomyDecisionProvider = {
+    decide: input => coreAdapter.decideKitchenActivity(input)
+  };
   const assessmentProvider = {
     assess: input => coreAdapter.assessCookingResult(input)
   };
@@ -35,6 +38,6 @@ export function attachKitchenToOpenPet({ mcpServer, core, modelProvider, taskQue
 
   return {
     coreAdapter, conversationService, gateway, mcpServer,
-    assessmentProvider, failureDecisionProvider, memoryAdapter
+    assessmentProvider, failureDecisionProvider, memoryAdapter, autonomyDecisionProvider
   };
 }
