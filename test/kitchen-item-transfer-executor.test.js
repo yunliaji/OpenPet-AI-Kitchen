@@ -97,3 +97,32 @@ test("rejects a stale source location without moving the character", async () =>
   }), /not at source location/);
   assert.equal(inventory.get("carrot").location, "fridge");
 });
+
+
+test("rolls back pickup when the canonical character does not confirm holding the item", async () => {
+  const { inventory, kitchenWorld, characterProvider, executor } = setup();
+  characterProvider.setHeldItem = async () => {};
+  await assert.rejects(executor.transfer({
+    characterId: "openpet-main", ingredientId: "carrot",
+    sourceObjectId: "fridge", destinationObjectId: "prep-counter",
+    sourceLocation: "fridge", destinationLocation: "station:prep-counter"
+  }), /did not confirm the held ingredient/);
+  assert.equal(inventory.get("carrot").location, "fridge");
+  assert.equal((await characterProvider.getCharacter("openpet-main")).heldItem, null);
+  assert.equal(kitchenWorld.getObject("fridge").occupiedBy, null);
+});
+
+test("keeps an item carried if the canonical character does not confirm release at destination", async () => {
+  const { inventory, characterProvider, executor } = setup();
+  const original = characterProvider.setHeldItem;
+  characterProvider.setHeldItem = async (id, item) => {
+    if (item !== null) return original(id, item);
+  };
+  await assert.rejects(executor.transfer({
+    characterId: "openpet-main", ingredientId: "carrot",
+    sourceObjectId: "fridge", destinationObjectId: "prep-counter",
+    sourceLocation: "fridge", destinationLocation: "station:prep-counter"
+  }), /did not confirm the ingredient was released/);
+  assert.equal(inventory.get("carrot").location, "carried:openpet-main");
+  assert.equal((await characterProvider.getCharacter("openpet-main")).heldItem.ingredientId, "carrot");
+});
