@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Inventory } from "../src/domain/inventory.js";
+import { CookingEngine } from "../src/domain/cooking.js";
+import { KitchenWorld } from "../src/domain/kitchen-world.js";
+import { KitchenNavigator } from "../src/domain/navigation.js";
+import { KitchenPlanner } from "../src/domain/kitchen-planner.js";
+import { KitchenWorkflow } from "../src/domain/kitchen-workflow.js";
+import { KitchenRecipeExecutor } from "../src/integration/kitchen-recipe-executor.js";
+
+function setup({ movementStatus = "arrived" } = {}) {
+  const inventory = new Inventory([
+    { id: "carrot", name: "胡萝卜", quantity: 1, unit: "根", state: "whole" }
+  ]);
+  const recipe = {
+    id: "washed-carrot",
+    name: "清洗胡萝卜",
+    type: "fixed",
+    discoveryStatus: "unlocked",
+    ingredients: [{ ingredientId: "carrot", quantity: 1 }],
+    steps: [{
+      action: "wash",
+      workstationId: "sink",
+      phase: "preparing",
+      transform: [{ ingredientId: "carrot", from: "whole", to: "washed" }]
+    }]
+  };
+  const cookingEngine = new CookingEngine({ inventory });
+  const kitchenWorld = new KitchenWorld([{
+    id: "sink", name: "水槽", zone: "cleaning",
+    position: { x: 2, y: 1 }, interactionRange: 1
+  }]);
+  let character = { cell: { x: 0, y: 1 }, position: { x: 0, y: 1 } };
+  const navigator = new KitchenNavigator({ width: 4, height: 3, blocked: [{ x: 1, y: 1 }] });
+  const events = [];
+  const executor = new KitchenRecipeExecutor({
+    stateProvider: {
+      async getState() {
+        return {
+          characterId: "canonical-pet",
+          inventory,
+          unlockedRecipes: [recipe],
+          availableTools: [],
+          availableAppliances: []
+        };
+      }
+    },
+    cookingEngine,
+    kitchenPlanner: new KitchenPlanner(),
+    workflow: new KitchenWorkflow({ cookingEngine, kitchenWorld }),
+    movementController: {
+      async moveAlongPath({ targetCell }) {
+        if (movementStatus !== "arrived") return { status: movementStatus };
+        character = { cell: { ...targetCell }, position: { x: 2, y: 1 } };
+        return { status: "arrived" };
+      }
+    },
+    characterProvider: { async getCharacter() { return structuredClone(character); } },
+    kitchenWorld,
+    navigatorProvider: { async getNavigator() { return navigator; } },
+    layoutProvider: { async getLayout() { return { workstationCells: { sink: { x: 2, y: 1 } } }; } },
+    onProgress: event => events.push(event.status)
+  });
+  return { inventory, cookingEngine, executor, events, recipe };
+}
+
+test("executes a recipe only after navigation reaches its real workstation", async () => {
+  const { inventory, executor, events, recipe } = setup();
+  const result = await executor.execute({ decision: { activity: "cook_recipe", recipeId: recipe.id } });
+  assert.equal(result.status, "completed");
+  assert.equal(result.session.state, "completed");
+  assert.equal(inventory.get("carrot").state, "washed");
+  assert.deepEqual(result.executedSteps.map(step => step.action), ["wash"]);
+  assert.deepEqual(events, ["started", "step_completed", "completed"]);
+});
+
+test("does not execute a cooking step when movement fails", async () => {
+  const { inventory, executor, cookingEngine, events, recipe } = setup({ movementStatus: "blocked" });
+  await assert.rejects(
+    executor.execute({ decision: { activity: "cook_recipe", recipeId: recipe.id } }),
+    error => {
+      assert.match(error.message, /did not reach workstation/);
+      assert.equal(error.executionEvidence.executionStatus, "interrupted");
+      assert.equal(error.executionEvidence.executedSteps.length, 0);
+      return true;
+    }
+  );
+  assert.equal(inventory.get("carrot").state, "whole");
+  assert.equal([...cookingEngine.sessions.values()][0].state, "cancelled");
+  assert.deepEqual(events, ["started", "interrupted"]);
+});
+
+test("refuses a locked or unavailable recipe before creating a cooking session", async () => {
+  const { cookingEngine, executor } = setup();
+  await assert.rejects(
+    executor.execute({ decision: { activity: "cook_recipe", recipeId: "unknown" } }),
+    /not currently unlocked/
+  );
+  assert.equal(cookingEngine.sessions.size, 0);
+});
