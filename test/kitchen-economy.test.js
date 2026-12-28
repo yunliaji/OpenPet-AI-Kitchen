@@ -28,7 +28,7 @@ test("unused coins carry over and next day adds a new allowance", () => {
 });
 
 test("fridge refresh rotates a random subset of the shop catalogue", () => {
-  const economy = new KitchenEconomy({ catalog, random: () => 0 });
+  const economy = new KitchenEconomy({ catalog, random: () => 0.999 });
   const stock = economy.refreshFridge({ count: 2 });
   assert.equal(stock.length, 2);
   assert.deepEqual(new Set(stock.map(item => item.id)), new Set(["carrot", "tomato"]));
