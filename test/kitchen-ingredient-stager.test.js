@@ -18,6 +18,7 @@ function setup(items = [{ id: "carrot", name: "胡萝卜", quantity: 1, unit: "�
     sourceStationResolver: ({ location }) => ({
       fridge: "fridge",
       pantry: "pantry",
+      "station:sink": "sink",
       "station:prep": "prep"
     })[location] ?? null
   });
