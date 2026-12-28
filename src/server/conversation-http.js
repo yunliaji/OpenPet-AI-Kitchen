@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFile, appendFile, mkdir } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { ConversationService } from "../conversation/conversation-service.js";
 
 class JsonFileContextProvider {
@@ -13,8 +13,7 @@ class JsonFileContextProvider {
   }
 }
 
-async function readRecent(contextPath, sessionId) {
-  const historyPath = resolve(dirname(contextPath), "conversations.jsonl");
+async function readRecent(historyPath, sessionId) {
   try {
     const lines = (await readFile(historyPath, "utf8")).trim().split("\n").filter(Boolean);
     return lines.map(line => JSON.parse(line)).filter(item => item.sessionId === sessionId).slice(-20)
