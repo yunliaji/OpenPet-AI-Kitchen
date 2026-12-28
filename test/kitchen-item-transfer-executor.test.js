@@ -126,3 +126,49 @@ test("keeps an item carried if the canonical character does not confirm release 
   assert.equal(inventory.get("carrot").location, "carried:openpet-main");
   assert.equal((await characterProvider.getCharacter("openpet-main")).heldItem.ingredientId, "carrot");
 });
+
+
+test("reconciles pickup when canonical state read fails after the held-item write", async () => {
+  const { inventory, characterProvider, executor } = setup();
+  const originalGet = characterProvider.getCharacter;
+  let reads = 0;
+  characterProvider.getCharacter = async id => {
+    reads += 1;
+    if (reads === 3) throw new Error("temporary canonical read failure");
+    return originalGet(id);
+  };
+  await assert.rejects(executor.transfer({
+    characterId: "openpet-main", ingredientId: "carrot",
+    sourceObjectId: "fridge", destinationObjectId: "prep-counter",
+    sourceLocation: "fridge", destinationLocation: "station:prep-counter"
+  }), error => {
+    assert.match(error.message, /temporary canonical read failure/);
+    assert.equal(error.pickupRecovery.recovered, true);
+    return true;
+  });
+  assert.equal(inventory.get("carrot").location, "fridge");
+  assert.equal((await originalGet("openpet-main")).heldItem, null);
+});
+
+test("restores carried state when canonical read fails after release was requested", async () => {
+  const { inventory, characterProvider, executor } = setup();
+  const originalGet = characterProvider.getCharacter;
+  let reads = 0;
+  characterProvider.getCharacter = async id => {
+    reads += 1;
+    if (reads === 5) throw new Error("temporary canonical read failure");
+    return originalGet(id);
+  };
+  await assert.rejects(executor.transfer({
+    characterId: "openpet-main", ingredientId: "carrot",
+    sourceObjectId: "fridge", destinationObjectId: "prep-counter",
+    sourceLocation: "fridge", destinationLocation: "station:prep-counter"
+  }), error => {
+    assert.match(error.message, /temporary canonical read failure/);
+    assert.equal(error.placementRecovery.recovered, true);
+    assert.equal(error.placementRecovery.heldByCharacter, true);
+    return true;
+  });
+  assert.equal(inventory.get("carrot").location, "carried:openpet-main");
+  assert.equal((await originalGet("openpet-main")).heldItem.ingredientId, "carrot");
+});
