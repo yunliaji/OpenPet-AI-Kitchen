@@ -12,6 +12,7 @@ test("freeform proposal validates against real stock without consuming it", () =
   }, inventory});
   assert.equal(result.status,"validated");
   assert.equal(result.mode,"freeform");
+  assert.equal(result.recipe.discoveryStatus,"locked","a proposal must not unlock before cooking succeeds");
   assert.equal(inventory.get("apple").quantity,2);
 });
 
