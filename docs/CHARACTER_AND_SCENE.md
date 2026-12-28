@@ -72,3 +72,8 @@ Entering and leaving the kitchen is a scene transition for the same character. P
 ## 9. Current browser preview boundary
 
 The browser preview now drives its visible grid movement through `KitchenPathFollower` and a timed SVG movement adapter. Each waypoint is verified against the preview character state, and cancellation interrupts the tween. This is a local preview adapter only: it is not the canonical OpenPet character controller, does not provide the final sprite animation set, and does not prove cross-scene identity or runtime persistence. The real host must inject its own animated `characterMover` and canonical character/state providers.
+
+
+## 10. Browser preview action presenter
+
+The browser preview includes `web/browser-kitchen-action-presenter.js`. It maps verified recipe actions (`wash`, `chop`/`slice`/`dice`, `mix`, `cook`) to distinct character CSS motion classes and emits `openpet:kitchen-character-action` start/completion events. The preview awaits the presentation before calling `KitchenWorkflow.executeStep`; cancellation interrupts the presentation and does not commit that step. This is a lightweight motion prototype over the current SVG character, not the final frame-by-frame anime sprite set. A production OpenPet host should inject its own renderer through the `KitchenRecipeExecutor.actionPresenter` contract.
