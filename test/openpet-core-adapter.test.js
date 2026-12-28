@@ -77,3 +77,23 @@ test("adapter refuses silent fallback when canonical cooking decision services a
   await assert.rejects(adapter.decideKitchenFailure({}), /must implement decideKitchenFailure/);
   await assert.rejects(adapter.recordKitchenEvent({}), /must implement recordKitchenEvent/);
 });
+
+test("adapter delegates autonomous kitchen intention to the canonical OpenPet brain", async () => {
+  let received;
+  const adapter = new OpenPetCoreAdapter({
+    async getPetSnapshot() { return { identity: { id: "pet-1" } }; },
+    async recordConversation() {},
+    async decideKitchenActivity(input) { received = input; return { activity: "rest" }; }
+  });
+  const result = await adapter.decideKitchenActivity({ decision: "choose_kitchen_activity" });
+  assert.equal(result.activity, "rest");
+  assert.equal(received.source, "openpet-ai-kitchen");
+});
+
+test("adapter refuses autonomous fallback when canonical decision service is missing", async () => {
+  const adapter = new OpenPetCoreAdapter({
+    async getPetSnapshot() { return { identity: { id: "pet-1" } }; },
+    async recordConversation() {}
+  });
+  await assert.rejects(adapter.decideKitchenActivity({}), /must implement decideKitchenActivity/);
+});
