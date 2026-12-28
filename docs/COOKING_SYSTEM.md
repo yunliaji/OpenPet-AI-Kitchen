@@ -107,3 +107,12 @@ Candidates are ranked deterministically: an explicit preferred recipe receives a
 The fridge receives a random subset of the shop catalogue on refresh. The preview refreshes it every five minutes and on a new calendar day. The shop sells actual ingredient stock into the shared inventory; purchases deduct coins only after the inventory accepts the item. `purchaseRecipeIngredients(recipe, inventory)` calculates missing quantities for a chosen recipe, buys the required pack quantities as one all-or-nothing purchase, and refuses if the shop lacks an ingredient or the wallet cannot cover the total. The host can let OpenPet decide whether a desired recipe is worth buying ingredients for, then rerun the planner to validate feasibility.
 
 The economy exposes `snapshot()` and `restore()` so the host can persist wallet, day and fridge state. The browser preview currently stores this snapshot in local storage. A production OpenPet host should persist the same snapshot through its canonical state/storage adapter rather than treating browser storage as long-term memory.
+
+
+## 11. Finite pantry supplies and recipe consumption
+
+All kitchen goods are finite inventory, not permanent unlocks. Each recipe must declare every ingredient and pantry staple it uses, then place exact consumption quantities on the cooking step where that resource is actually used. The cooking engine preflights the whole step and deducts stock only when that step succeeds. A quantity reaching zero removes the item from inventory; the pet must shop again before planning another recipe that needs it.
+
+The starter catalogue distinguishes countable foods (pieces, packs, portions) from repeat-use pantry supplies measured in "uses". Example starter packs: rice 10 uses, cooking oil 15, salt 20, sugar 15, soy sauce 12, vinegar 10 and pepper 10. These are balancing defaults and can be tuned later. Fridge rotation includes fresh/chilled goods; shelf-stable staples remain in the shop catalogue.
+
+The browser preview persists pantry quantities separately from the economy snapshot so a reload does not silently refill consumed stock. Production persistence must move both records into the canonical OpenPet storage adapter.
