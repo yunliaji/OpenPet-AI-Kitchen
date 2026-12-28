@@ -107,6 +107,8 @@ function setBusy(busy){running=busy;play.disabled=busy;reset.disabled=busy;play.
 async function runCooking(){
  if(running)return;
  cancelRequested=false;setBusy(true);
+ let selectedRecipe=null;
+ let executedSteps=[];
  try{
   const decision=planner.plan({recipes,inventory,kitchenWorld,navigator,characterCell:currentCell,workstationCells,availableTools:[],availableAppliances:[]});
   if(decision.status!=="planned"){
@@ -115,6 +117,8 @@ async function runCooking(){
    return;
   }
   const selected=decision.plan.recipe;
+  selectedRecipe=selected;
+  executedSteps=[];
   session=cookingEngine.start(selected);
   addLog(`小机检查库存和路线后，决定制作：${selected.name}。`);
   setStatus({location:"厨房",action:`决定制作：${selected.name}`,thought:decision.plan.reason,caption:`小机自主选择了「${selected.name}」，正在规划操作顺序。`,mood:"专注 · 已制定计划",cls:""});
@@ -131,14 +135,23 @@ async function runCooking(){
    setStatus({location:`${stationLabel}旁`,action:verb,thought:`现在进行第 ${plannedStep.index+1} 步：${verb}。`,caption:`小机到达${stationLabel}，正在执行经过验证的步骤。`,mood:"专注 · 正在操作",cls:step.phase==="cooking"?"cooking":"walking"});
    await wait(550);
    if(cancelRequested)break;
-   workflow.executeStep({sessionId:session.id,characterId:"openpet-main",character:{position:{...currentCell}},action:step.action,workstationId:stationId});
+   const execution=workflow.executeStep({sessionId:session.id,characterId:"openpet-main",character:{position:{...currentCell}},action:step.action,workstationId:stationId});
+   session=execution.session;
+   executedSteps.push({index:plannedStep.index,action:step.action,phase:step.phase??"preparing",workstationId:stationId,ingredientsUsed:structuredClone(step.consume??[]),transformations:structuredClone(step.transform??[]),completed:true,resultingSessionState:session.state});
    renderInventory();addLog(`${verb}完成。`);await wait(350);
   }
   if(!cancelRequested&&session?.state==="ready_to_serve"){
-   cookingEngine.complete(session.id);
+   session=cookingEngine.complete(session.id);
+   publishExecution("completed",selectedRecipe,executedSteps);
    setStatus({location:"灶台前",action:"料理完成",thought:`「${selected.name}」做好了。`,caption:`小机完成了自主选择的料理：${selected.name}。`,mood:"满足 · 有成就感",cls:"eating"});
    addLog(`${selected.name}完成，食材状态已记录。`);
-  }else if(cancelRequested){publishExecution("interrupted",selected,executedSteps);addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。")}
+  }else if(cancelRequested){
+   if(session && !["completed","cancelled","failed"].includes(session.state))session=cookingEngine.cancel(session.id);
+   publishExecution("interrupted",selectedRecipe,executedSteps);
+   addLog("本次操作已暂停；已完成步骤保留，未执行步骤没有被伪造。");
+  }else if(session?.state!=="completed"){
+   publishExecution("technical_error",selectedRecipe,executedSteps,new Error("Kitchen execution stopped before completion"));
+  }
  }catch(error){if(session)publishExecution("technical_error",selectedRecipe,executedSteps,error);addLog(`操作失败：${error.message}`);setStatus({location:"厨房",action:"操作中止",thought:"这一步没有成功，我需要重新检查。",caption:error.message,mood:"平静 · 检查中",cls:""})}
  finally{setBusy(false);renderInventory();saveEconomy()}
 }
