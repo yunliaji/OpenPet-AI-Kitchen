@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { readFile, appendFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { ConversationService } from "../conversation/conversation-service.js";
+import { OpenPetCoreAdapter } from "../integration/openpet-core-adapter.js";
 
 class JsonFileContextProvider {
   constructor(path, historyPath) { this.path = resolve(path); this.historyPath = resolve(historyPath); }
@@ -77,6 +78,21 @@ export function createConversationServer({ conversationService, maxBodyBytes = 1
       return send(response, status, { error: status === 400 ? "Invalid JSON body" : "Conversation service unavailable" });
     }
   });
+}
+
+
+/**
+ * Production host integration: inject the real OpenPet Core facade and model
+ * provider. No identity, memory, emotion, or goal store is created here.
+ */
+export function createCoreBackedConversationServer({ core, modelProvider }) {
+  const coreAdapter = new OpenPetCoreAdapter(core);
+  const conversationService = new ConversationService({
+    contextProvider: coreAdapter,
+    modelProvider,
+    memoryAdapter: coreAdapter
+  });
+  return createConversationServer({ conversationService });
 }
 
 export function createConfiguredConversationServer(env = process.env) {
