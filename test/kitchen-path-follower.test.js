@@ -98,7 +98,7 @@ test("stops immediately when the host abort signal is set", async () => {
 test("rejects invalid movement dependencies and retry limits", () => {
   assert.throws(() => new KitchenPathFollower({}), /characterProvider/);
   const dependencies = {
-    characterProvider: { async getCharacter() { return { cell: { x: 0, y: 0 } }; },
+    characterProvider: { async getCharacter() { return { cell: { x: 0, y: 0 } }; } },
     navigatorProvider: { async getNavigator() { return new KitchenNavigator({ width: 2, height: 2 }); } },
     characterMover: { async moveToCell() { return { status: "arrived" }; } }
   };
