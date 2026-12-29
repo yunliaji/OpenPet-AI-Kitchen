@@ -9,6 +9,7 @@ import { KitchenNavigator } from "../src/domain/navigation.js";
 import { KitchenPathFollower } from "../src/integration/kitchen-path-follower.js";
 import { BrowserKitchenActionPresenter } from "./browser-kitchen-action-presenter.js";
 import { KITCHEN_GRID, KITCHEN_FURNITURE, createKitchenCollisionMap, getInteractionCell } from "../src/domain/scene-layout.js";
+import { cellToScenePoint } from "../src/domain/scene-coordinates.js";
 
 const fridgePanel=document.querySelector("#fridge-stock"),shopPanel=document.querySelector("#shop-items"),coinBalance=document.querySelector("#coin-balance");
 const pet=document.querySelector("#pet"),caption=document.querySelector("#caption"),action=document.querySelector("#action"),locationLabel=document.querySelector("#location"),thought=document.querySelector("#thought"),mood=document.querySelector("#mood"),log=document.querySelector("#log"),play=document.querySelector("#play"),reset=document.querySelector("#reset"),ingredientsPanel=document.querySelector(".ingredients");
@@ -82,8 +83,7 @@ const recipe={
   {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"carrot",from:"chopped",to:"cooked"}]}
  ]
 };
-// Scene-space anchors keep the character at the front edge of each workstation.
-const cellToSvg=cell=>({x:60+cell.x*84,y:(({0:410,1:465,2:520})[cell.y]??465)-520});
+const cellToSvg=cell=>cellToScenePoint(cell);
 let currentCell={x:4,y:1},running=false,cancelRequested=false,session=null,movementAbortController=null;
 function publishExecution(status,recipe,executedSteps,error=null){
  window.dispatchEvent(new CustomEvent("openpet:kitchen-execution",{detail:{
