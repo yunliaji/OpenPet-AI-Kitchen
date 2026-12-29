@@ -61,3 +61,8 @@ See:
 - [Cooking and recipe rules](docs/COOKING_SYSTEM.md)
 - [Character and scene specification](docs/CHARACTER_AND_SCENE.md)
 - [Roadmap](docs/ROADMAP.md)
+
+
+## Product specification
+
+The complete product, visual, gameplay, AI integration, architecture, implementation phases, and acceptance criteria are documented in [`docs/PRODUCT_SPEC.md`](docs/PRODUCT_SPEC.md). This is the target specification; it does not imply every listed feature is already implemented.
