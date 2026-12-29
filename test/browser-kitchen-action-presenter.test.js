@@ -58,3 +58,26 @@ test("cancellation interrupts the animation and restores prior character classes
   assert.equal(element.classList.contains("action-mix"), false);
   assert.equal(element.classList.contains("walking"), true);
 });
+
+test("uses action-specific classes that activate the layered tool poses", async () => {
+  for (const [action, expectedClass] of [
+    ["wash", "action-wash"],
+    ["chop", "action-chop"],
+    ["mix", "action-mix"],
+    ["cook", "action-cook"]
+  ]) {
+    const element = fakeElement();
+    let activeClass = null;
+    const originalAdd = element.classList.add;
+    element.classList.add = (...names) => {
+      originalAdd(...names);
+      activeClass = names.find(name => name.startsWith("action-")) ?? activeClass;
+    };
+    const presenter = new BrowserKitchenActionPresenter({
+      characterElement: element,
+      durationMs: 0
+    });
+    await presenter.playStep({ action });
+    assert.equal(activeClass, expectedClass);
+  }
+});
