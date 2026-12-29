@@ -45,3 +45,51 @@
 @keyframes spoon-mix{to{transform:translate(-5px,-3px) rotate(20deg)}}
 @keyframes arm-cook{to{transform:translate(-3px,-4px) rotate(-10deg)}}
 @keyframes pan-cook{to{transform:translate(-2px,-5px) rotate(-8deg)}}
+
+
+/* Scene-first game layout: HUD panels sit over the kitchen instead of a dashboard beside it. */
+body{background:#241f22;color:#f8f0e6}
+.shell{max-width:1600px;padding:0 18px}
+header{height:58px;border:0;color:#f6eee4}
+.brand{color:#f6eee4}.mark{background:#d7b58a;color:#49372e}
+.brand small,.connection{color:#c9b8a5}
+.connection i{background:#a7c18c}
+.intro{display:none}
+.layout{display:block;position:relative}
+.scene-card{position:relative;padding:0;border:1px solid #d9c1a4;border-radius:20px;overflow:hidden;background:#3c302a;box-shadow:0 18px 50px #0005}
+.scene-head{position:absolute;z-index:3;top:18px;left:20px;right:20px;margin:0;pointer-events:none;color:#fff}
+.scene-head h2{color:#fff;text-shadow:0 2px 8px #39271e}
+.scene-head small{color:#f4d7b2}
+.scene-head .pill{background:#f5f0e5e8;color:#66775f}
+.scene-wrap{border-radius:0;min-height:clamp(380px,65vw,760px);background:linear-gradient(180deg,#b8c6c2,#f2d8b8 62%,#b78e6d)}
+.scene-wrap svg{width:100%;height:100%;min-height:clamp(380px,65vw,760px);object-fit:cover}
+.caption{left:20px;bottom:20px;padding:10px 15px;font-size:12px;box-shadow:0 4px 20px #0002}
+.controls{position:absolute;z-index:4;right:20px;bottom:18px;padding:0}
+.controls button{font-size:12px;box-shadow:0 5px 18px #38281f55}
+.controls small{display:none}
+.autonomy-controls{position:absolute;z-index:4;left:20px;bottom:68px;max-width:320px;background:#fffaf0e8;backdrop-filter:blur(10px);box-shadow:0 5px 18px #38281f33}
+.sidebar{position:absolute;z-index:3;top:75px;right:18px;width:min(285px,29%);display:grid;gap:10px;max-height:calc(100% - 155px);overflow:auto;padding:0 4px 4px 0}
+.panel{background:#342c3bdc;color:#f8f0e6;border:1px solid #ffffff55;box-shadow:0 8px 28px #211b2655;backdrop-filter:blur(12px)}
+.panel-title,.panel-title small,.profile small,.stat span,.stat b,.ingredients div,#log li,#log li small,.gallery-empty,.gallery-note{color:#f4e8d8}
+.avatar{background:linear-gradient(145deg,#d8e6df,#f1d5bd);color:#52685e}
+.stat{border-color:#ffffff22}
+#log li{border-left-color:#b5c995}
+.chat-panel,.failure-gallery{background:#fffaf4;color:#443b35;border-color:#e9dfd3}
+.chat-panel .panel-title,.failure-gallery .panel-title{color:#71665d}
+.chat-panel .panel-title small,.failure-gallery .panel-title small,.chat-system,.chat-status,.gallery-empty,.gallery-note{color:#938475}
+.chat-messages{background:#f7efe5}
+footer{color:#d2c1ae}
+@media(max-width:760px){
+ .shell{padding:0 8px}header{height:48px}.scene-card{border-radius:14px}
+ .scene-head{top:12px;left:12px;right:12px}.scene-head h2{font-size:13px}
+ .scene-wrap,.scene-wrap svg{min-height:560px}
+ .scene-wrap svg{height:560px;object-fit:cover;object-position:center}
+ .sidebar{top:62px;right:8px;width:42%;max-height:330px;gap:6px}
+ .panel{padding:9px;border-radius:11px}.panel-title{font-size:10px}
+ .profile{padding:8px 0}.avatar{width:34px;height:34px;border-radius:11px;font-size:16px}
+ .ingredients{gap:7px;margin-top:8px}.ingredients div{font-size:9px}
+ .sidebar .panel:nth-child(3),.sidebar .panel:nth-child(4){display:none}
+ .controls{right:10px;bottom:10px;gap:6px}.controls button{padding:9px 10px;font-size:10px}
+ .autonomy-controls{left:10px;bottom:58px;max-width:58%;padding:8px;font-size:9px}
+ .caption{left:10px;bottom:10px;font-size:9px;max-width:46%}
+}
