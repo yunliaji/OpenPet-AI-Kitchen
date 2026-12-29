@@ -82,7 +82,8 @@ const recipe={
   {action:"cook",phase:"cooking",workstationId:"stove",transform:[{ingredientId:"carrot",from:"chopped",to:"cooked"}]}
  ]
 };
-const cellToSvg=cell=>({x:40+cell.x*80,y:(cell.y-1)*48});
+// Scene-space anchors keep the character at the front edge of each workstation.
+const cellToSvg=cell=>({x:60+cell.x*84,y:(({0:410,1:465,2:520})[cell.y]??465)-520});
 let currentCell={x:4,y:1},running=false,cancelRequested=false,session=null,movementAbortController=null;
 function publishExecution(status,recipe,executedSteps,error=null){
  window.dispatchEvent(new CustomEvent("openpet:kitchen-execution",{detail:{
@@ -111,7 +112,9 @@ const pathFollower=new KitchenPathFollower({
  characterMover:{async moveToCell({targetCell,signal}){
   if(signal?.aborted||cancelRequested)return {status:"cancelled"};
   const from=cellToSvg(currentCell),to=cellToSvg(targetCell);
-  pet.setAttribute("class",to.x<from.x?"walking facing-left":"walking");
+  const direction=targetCell.y<currentCell.y?"back":targetCell.y>currentCell.y?"front":targetCell.x<currentCell.x?"left":"right";
+  pet.dataset.direction=direction;
+  pet.setAttribute("class",direction==="back"?"walking facing-back":direction==="left"?"walking facing-left":direction==="right"?"walking facing-right":"walking");
   for(let frame=1;frame<=12;frame++){
    if(signal?.aborted||cancelRequested)return {status:"cancelled"};
    const progress=frame/12;
