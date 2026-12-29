@@ -19,3 +19,26 @@
 @keyframes anime-pet-eat{from{margin-bottom:0}to{margin-bottom:4px}}
 @media(max-width:760px){.illustrated-scene__character{height:54%;max-width:30%;bottom:8%}}
 @media(prefers-reduced-motion:reduce){.illustrated-scene__character{animation:none!important;transition:none}}
+
+/* Better scene anchoring and a readable alternating locomotion rhythm. */
+.illustrated-scene__character{will-change:transform,left,bottom;image-rendering:auto}
+.illustrated-scene__character.is-walking{animation:anime-pet-step .24s ease-in-out infinite alternate}
+@keyframes anime-pet-step{0%{translate:0 0;rotate:-2deg;scale:1 1}50%{translate:0 -5px;rotate:1deg;scale:1 .985}100%{translate:0 0;rotate:2deg;scale:1 1}}
+.illustrated-scene__character.is-idle{animation:anime-pet-breathe 2.8s ease-in-out infinite}
+@keyframes anime-pet-breathe{0%,100%{translate:0 0}50%{translate:0 -3px}}
+.character-emotion{position:absolute;z-index:4;min-width:28px;padding:3px 8px;border:1px solid #fff;background:#fffaf0ef;border-radius:16px;color:#775b4a;font-size:18px;text-align:center;box-shadow:0 3px 12px #3c2b2328;pointer-events:none;animation:emotion-pop .22s ease-out}
+@keyframes emotion-pop{from{opacity:0;scale:.65;translate:0 5px}to{opacity:1;scale:1;translate:0 0}}
+.recipe-book__hero{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px;border-radius:10px;background:#fff8ee;color:#5e5147}
+.recipe-book__hero img{width:62px;height:74px;object-fit:contain;object-position:center bottom}
+.recipe-book__hero b,.recipe-book__hero small{display:block}
+.recipe-book__hero small{margin-top:4px;font-size:10px;line-height:1.5;color:#9a8876}
+.recipe-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.recipe-choice{border:1px solid #ffffff55;border-radius:8px;padding:7px 9px;background:#514356;color:#fff8ee;font:inherit;font-size:10px;cursor:pointer}
+.recipe-choice[aria-pressed="true"]{background:#e6c79f;color:#4c3b31;border-color:#e6c79f}
+.recipe-detail{margin-top:10px;padding:10px;border-radius:10px;background:#fffaf1;color:#55483e;font-size:10px;line-height:1.65}
+.recipe-detail__heading{font-size:13px;font-weight:800}
+.recipe-detail>small{display:block;color:#9a8876;margin:2px 0 8px}
+.recipe-detail p{margin:4px 0 8px;color:#786b60}
+.recipe-detail ol{margin:4px 0 0;padding-left:18px}
+.recipe-detail li{padding:2px 0}
+@media(prefers-reduced-motion:reduce){.illustrated-scene__character{animation:none!important}}
