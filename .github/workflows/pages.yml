@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "src/domain/**"
+      - "src/integration/kitchen-path-follower.js"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
@@ -24,10 +26,25 @@ jobs:
         uses: actions/checkout@v5
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Assemble browser modules
+        run: |
+          mkdir -p site/web site/src
+          cp -R web/. site/web/
+          cp -R src/domain site/src/
+          mkdir -p site/src/integration
+          cp src/integration/kitchen-path-follower.js site/src/integration/
+          cat > site/index.html <<'EOF'
+          <!doctype html>
+          <html lang="zh-CN">
+            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./web/"><title>小机的厨房</title></head>
+            <body><p>正在打开小机的厨房… <a href="./web/">点击进入</a></p></body>
+          </html>
+          EOF
+          touch site/.nojekyll
       - name: Upload web preview
         uses: actions/upload-pages-artifact@v4
         with:
-          path: web
+          path: site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
