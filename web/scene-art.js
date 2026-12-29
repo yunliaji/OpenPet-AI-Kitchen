@@ -24,7 +24,7 @@ if(root&&legacyScene&&character){
     const x=Number(match[1]),y=Number(match[2]);
     const svgBox=legacyScene.viewBox.baseVal;
     const xPercent=(x/svgBox.width)*100;
-    const yPercent=((y+590)/590)*100;
+    const yPercent=((y+520)/590)*100;
     characterImage.style.left=`${Math.max(8,Math.min(86,xPercent))}%`;
     characterImage.style.bottom=`${Math.max(2,Math.min(28,100-yPercent))}%`;
    }
