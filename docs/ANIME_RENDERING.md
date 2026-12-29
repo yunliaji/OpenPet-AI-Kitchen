@@ -1,7 +1,7 @@
-# Anime Character Rendering
+# Direction-aware anime character rendering
 
-The browser scene uses two independently loaded image assets: the illustrated kitchen background and the anime 小机 character. The legacy SVG scene remains the source of preview position and action state only; after both images load, the SVG is hidden and the illustrated layer is shown.
+The illustrated scene now imports the domain pose resolver. The renderer derives the current action and facing direction from the preview character state, requests the corresponding independent pose asset, and ignores stale asynchronous image loads when the character changes pose quickly.
 
-The renderer resolves assets relative to `scene-art.js` with `import.meta.url`, so it works from the repository's nested GitHub Pages path as well as local hosting. It observes the preview character's class and transform changes and mirrors walking, washing, chopping, mixing, cooking, eating, and facing direction onto the anime character. Each activity has its own motion treatment. If either asset fails to load, the page keeps the fallback preview and exposes a clear diagnostic caption rather than silently failing.
+A missing side/back pose never falls back to the front portrait. Front is used only for front-facing states. Side/back states are hidden and expose the missing asset filename until the correct transparent art exists. This prevents a visually incorrect front-facing character from being shown at the refrigerator.
 
-This is still a single-illustration motion layer, not a frame-by-frame sprite rig. The next art milestone is a consistent set of transparent action poses and expressions, followed by state-driven pose selection and transitions.
+The renderer supports explicit `data-direction` values: `front`, `front-left`, `left`, `back-left`, `back`, `back-right`, `right`, `front-right`. The activity mapping is driven by the current preview action classes. Real station-aware facing direction still needs to be emitted by the kitchen activity controller, and the referenced individual pose files still need to be produced.

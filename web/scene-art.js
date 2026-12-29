@@ -1,3 +1,5 @@
+import { resolveCharacterPose } from "../src/domain/character-pose.js";
+
 const root = document.querySelector(".scene-wrap");
 const legacyScene = root?.querySelector("svg");
 const legacyPet = legacyScene?.querySelector("#pet");
@@ -22,31 +24,44 @@ if (root && legacyScene && legacyPet) {
   const sceneUrl = assetUrl("kitchen-scene.webp");
   const characterUrl = assetUrl("kitchen-pet.webp");
 
-  Promise.all([
-    loadImage(sceneImage, sceneUrl),
-    loadImage(characterImage, characterUrl)
-  ]).then(() => {
+  Promise.all([loadImage(sceneImage, sceneUrl), loadImage(characterImage, characterUrl)]).then(() => {
     const layer = document.createElement("div");
     layer.className = "illustrated-scene";
     layer.setAttribute("role", "img");
     layer.setAttribute("aria-label", "二次元厨房场景，小机在厨房里活动");
-
     sceneImage.className = "illustrated-scene__background";
     characterImage.className = "illustrated-scene__character";
     layer.append(sceneImage, characterImage);
     root.insertBefore(layer, root.firstChild);
     legacyScene.classList.add("legacy-scene-hidden");
 
-    const actionClasses = [
-      ["action-wash", "is-washing"],
-      ["action-chop", "is-chopping"],
-      ["action-slice", "is-chopping"],
-      ["action-dice", "is-chopping"],
-      ["action-mix", "is-mixing"],
-      ["action-cook", "is-cooking"]
-    ];
+    const actionForClass = () => {
+      const classes = legacyPet.classList;
+      if (classes.contains("action-wash")) return "wash";
+      if (classes.contains("action-chop")) return "chop";
+      if (classes.contains("action-slice")) return "slice";
+      if (classes.contains("action-dice")) return "dice";
+      if (classes.contains("action-mix")) return "mix";
+      if (classes.contains("action-cook")) return "cook";
+      if (classes.contains("eating")) return "eat";
+      if (classes.contains("walking")) return "walk";
+      return "idle";
+    };
 
-    const syncCharacter = () => {
+    const directionForClass = () => {
+      const explicit = legacyPet.dataset.direction;
+      if (explicit) return explicit;
+      if (legacyPet.classList.contains("facing-back")) return "back";
+      if (legacyPet.classList.contains("facing-left")) return "left";
+      if (legacyPet.classList.contains("facing-right")) return "right";
+      return "front";
+    };
+
+    let lastPoseKey = "";
+    let poseRequest = 0;
+    const poseAssetsReady = new Set();
+
+    const syncCharacter = async () => {
       const transform = legacyPet.getAttribute("transform") ?? "translate(390 0)";
       const match = transform.match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
       if (match) {
@@ -59,16 +74,49 @@ if (root && legacyScene && legacyPet) {
         characterImage.style.bottom = `${Math.max(2, Math.min(28, 100 - yPercent))}%`;
       }
 
-      characterImage.classList.toggle("is-walking", legacyPet.classList.contains("walking"));
-      characterImage.classList.toggle("is-eating", legacyPet.classList.contains("eating"));
-      for (const [sourceClass, visualClass] of actionClasses) {
-        characterImage.classList.toggle(visualClass, legacyPet.classList.contains(sourceClass));
+      const pose = resolveCharacterPose({ direction: directionForClass(), action: actionForClass() });
+      const poseKey = `${pose.asset}:${pose.direction}:${pose.action}`;
+      characterImage.classList.toggle("is-facing-left", pose.mirrored);
+      characterImage.dataset.pose = poseKey;
+      characterImage.classList.toggle("is-walking", pose.action === "walk");
+      characterImage.classList.toggle("is-eating", pose.action === "eat");
+      characterImage.classList.toggle("is-washing", pose.action === "wash");
+      characterImage.classList.toggle("is-chopping", ["chop", "slice", "dice"].includes(pose.action));
+      characterImage.classList.toggle("is-mixing", pose.action === "mix");
+      characterImage.classList.toggle("is-cooking", pose.action === "cook");
+
+      if (poseKey === lastPoseKey) return;
+      lastPoseKey = poseKey;
+      const request = ++poseRequest;
+      const candidateUrl = assetUrl(pose.asset);
+      try {
+        if (!poseAssetsReady.has(pose.asset)) {
+          await loadImage(new Image(), candidateUrl);
+          poseAssetsReady.add(pose.asset);
+        }
+        if (request !== poseRequest) return;
+        characterImage.src = candidateUrl;
+        characterImage.dataset.poseSource = "directional";
+      } catch {
+        // Never show a front-facing portrait as a fake back/side view.
+        if (request !== poseRequest) return;
+        const correctViewFallback = pose.fallbackAsset;
+        if (correctViewFallback !== pose.asset && poseAssetsReady.has(correctViewFallback)) {
+          characterImage.src = assetUrl(correctViewFallback);
+          characterImage.dataset.poseSource = "directional-fallback";
+        } else if (pose.view === "front") {
+          characterImage.src = characterUrl;
+          characterImage.dataset.poseSource = "base-front-fallback";
+        } else {
+          characterImage.removeAttribute("src");
+          characterImage.dataset.poseSource = "missing-view-asset";
+          root.dataset.missingPose = pose.asset;
+        }
       }
-      characterImage.classList.toggle("is-facing-left", legacyPet.classList.contains("facing-left"));
     };
 
     const observer = new MutationObserver(syncCharacter);
-    observer.observe(legacyPet, { attributes: true, attributeFilter: ["class", "transform"] });
+    observer.observe(legacyPet, { attributes: true, attributeFilter: ["class", "transform", "data-direction"] });
     syncCharacter();
     root.dataset.illustrated = "ready";
   }).catch((error) => {
