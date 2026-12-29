@@ -1,5 +1,7 @@
 # OpenPet AI Kitchen
 
+> 完整产品方案：[docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)
+
 An autonomous cooking and kitchen-life system for OpenPet.
 
 AI Kitchen is a **scene and capability module inside OpenPet**, not a second assistant or a separate chef identity. It shares OpenPet's single identity, personality, memory, emotion, goals, and autonomy system. The kitchen provides a world in which the pet can decide to cook, learn recipes, interact with objects, eat, clean, and remember what happened.
