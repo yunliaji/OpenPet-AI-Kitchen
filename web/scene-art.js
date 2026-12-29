@@ -31,7 +31,11 @@ if (root && legacyScene && legacyPet) {
     layer.setAttribute("aria-label", "二次元厨房场景，小机在厨房里活动");
     sceneImage.className = "illustrated-scene__background";
     characterImage.className = "illustrated-scene__character";
-    layer.append(sceneImage, characterImage);
+    const emotion = document.createElement("span");
+    emotion.className = "character-emotion";
+    emotion.setAttribute("aria-hidden", "true");
+    emotion.textContent = "♪";
+    layer.append(sceneImage, characterImage, emotion);
     root.insertBefore(layer, root.firstChild);
     legacyScene.classList.add("legacy-scene-hidden");
 
@@ -75,7 +79,10 @@ if (root && legacyScene && legacyPet) {
         const xPercent = (x / viewBox.width) * 100;
         const yPercent = ((y + 520) / 590) * 100;
         characterImage.style.left = `${Math.max(8, Math.min(86, xPercent))}%`;
-        characterImage.style.bottom = `${Math.max(2, Math.min(28, 100 - yPercent))}%`;
+        characterImage.style.bottom = `${Math.max(2, Math.min(38, 100 - yPercent))}%`;
+        emotion.style.left = characterImage.style.left;
+        emotion.style.bottom = `${Math.min(94, Math.max(18, 100 - yPercent + 52))}%`;
+        emotion.style.transform = "translateX(14px)";
       }
 
       const pose = resolveCharacterPose({ direction: directionForClass(), action: actionForClass() });
@@ -83,6 +90,7 @@ if (root && legacyScene && legacyPet) {
       characterImage.classList.toggle("is-facing-left", pose.mirrored);
       characterImage.dataset.pose = poseKey;
       characterImage.classList.toggle("is-walking", pose.action === "walk");
+      characterImage.classList.toggle("is-idle", pose.action === "idle" || pose.action === "rest");
       characterImage.classList.toggle("is-eating", pose.action === "eat");
       characterImage.classList.toggle("is-washing", pose.action === "wash");
       characterImage.classList.toggle("is-chopping", ["chop", "slice", "dice"].includes(pose.action));
@@ -122,6 +130,14 @@ if (root && legacyScene && legacyPet) {
     const observer = new MutationObserver(syncCharacter);
     observer.observe(legacyPet, { attributes: true, attributeFilter: ["class", "transform", "data-direction"] });
     syncCharacter();
+    const idleReactions = ["♪", "…", "？", "♡", "！"];
+    let reactionIndex = 0;
+    window.setInterval(() => {
+      const action = actionForClass();
+      if (action !== "idle" && action !== "rest") return;
+      reactionIndex = (reactionIndex + 1) % idleReactions.length;
+      emotion.textContent = idleReactions[reactionIndex];
+    }, 4300);
     root.dataset.illustrated = "ready";
   }).catch((error) => {
     root.dataset.illustrated = "fallback";
