@@ -82,3 +82,11 @@ The browser preview includes `web/browser-kitchen-action-presenter.js`. It maps 
 ## 11. Layered SVG action props
 
 The browser preview character now has separate SVG arm and utensil layers. The action presenter activates dedicated classes for washing (sponge), chopping (knife), mixing (spoon), and cooking (pan); CSS animates the corresponding arm/tool groups while the base body remains a separate layer. This is still a compact prototype using the existing SVG character, not final character art or a complete frame-by-frame sprite rig. Keep the SVG action groups as presentation only: recipe state and ingredient consumption remain controlled by the cooking engine.
+
+## 12. Calibrated workstation placement and recipe book
+
+- Browser navigation cells are converted through `src/domain/scene-coordinates.js` into the 1000×590 illustrated scene. The three grid rows map to separate foot baselines so the character no longer uses one near-bottom baseline for the sink, preparation counter, stove, and dining table.
+- Movement updates the character direction (`left`, `right`, `front`, `back`) before the pose resolver selects a matching directional asset. Side-facing movement can be mirrored; back-facing movement uses the back walk asset rather than a front portrait.
+- The browser preview now has a recipe book panel using the existing anime character image, recipe names, ingredient requirements, estimated durations, and step-by-step summaries.
+- Idle breathing and small reaction marks are presentation polish only. They do not claim to be genuine facial-expression sprite changes. Distinct facial expressions and true alternating left/right walk frames still require dedicated anime sprite frames; a single static pose image cannot honestly provide them.
+- Workstation coordinates and recipe display remain browser-preview features. The host runtime and final animation rig still need to be connected and validated separately.
