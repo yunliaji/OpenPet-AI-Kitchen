@@ -77,3 +77,8 @@ The browser preview now drives its visible grid movement through `KitchenPathFol
 ## 10. Browser preview action presenter
 
 The browser preview includes `web/browser-kitchen-action-presenter.js`. It maps verified recipe actions (`wash`, `chop`/`slice`/`dice`, `mix`, `cook`) to distinct character CSS motion classes and emits `openpet:kitchen-character-action` start/completion events. The preview awaits the presentation before calling `KitchenWorkflow.executeStep`; cancellation interrupts the presentation and does not commit that step. This is a lightweight motion prototype over the current SVG character, not the final frame-by-frame anime sprite set. A production OpenPet host should inject its own renderer through the `KitchenRecipeExecutor.actionPresenter` contract.
+
+
+## 11. Layered SVG action props
+
+The browser preview character now has separate SVG arm and utensil layers. The action presenter activates dedicated classes for washing (sponge), chopping (knife), mixing (spoon), and cooking (pan); CSS animates the corresponding arm/tool groups while the base body remains a separate layer. This is still a compact prototype using the existing SVG character, not final character art or a complete frame-by-frame sprite rig. Keep the SVG action groups as presentation only: recipe state and ingredient consumption remain controlled by the cooking engine.
