@@ -22,3 +22,26 @@
 @keyframes pet-mix{from{transform:rotate(-7deg) translateY(-1px)}to{transform:rotate(7deg) translateY(-3px)}}
 @keyframes pet-cook{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
 @keyframes pet-work{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+
+/* Layered arm and utensil poses for the SVG character prototype. */
+.pet-arms{pointer-events:none}
+.pet-arm{transform-box:view-box;transform-origin:0 0}
+.pet-tool{display:none;pointer-events:none}
+#pet.action-wash .pet-arm-left{animation:arm-wash-left .34s ease-in-out infinite alternate}
+#pet.action-wash .pet-arm-right{animation:arm-wash-right .34s ease-in-out infinite alternate}
+#pet.action-wash .tool-sponge{display:block;animation:sponge-wipe .34s ease-in-out infinite alternate}
+#pet.action-chop .pet-arm-right{animation:arm-chop .2s ease-in-out infinite alternate}
+#pet.action-chop .tool-knife{display:block;animation:knife-chop .2s ease-in-out infinite alternate}
+#pet.action-mix .pet-arm-right{animation:arm-mix .38s ease-in-out infinite alternate}
+#pet.action-mix .tool-spoon{display:block;animation:spoon-mix .38s ease-in-out infinite alternate}
+#pet.action-cook .pet-arm-right{animation:arm-cook .45s ease-in-out infinite alternate}
+#pet.action-cook .tool-pan{display:block;animation:pan-cook .45s ease-in-out infinite alternate}
+@keyframes arm-wash-left{to{transform:translate(4px,-3px) rotate(10deg)}}
+@keyframes arm-wash-right{to{transform:translate(-5px,-4px) rotate(-12deg)}}
+@keyframes sponge-wipe{to{transform:translate(8px,-3px) rotate(8deg)}}
+@keyframes arm-chop{to{transform:translate(-3px,-8px) rotate(-18deg)}}
+@keyframes knife-chop{to{transform:translate(-4px,-10px) rotate(-18deg)}}
+@keyframes arm-mix{to{transform:translate(-4px,-2px) rotate(16deg)}}
+@keyframes spoon-mix{to{transform:translate(-5px,-3px) rotate(20deg)}}
+@keyframes arm-cook{to{transform:translate(-3px,-4px) rotate(-10deg)}}
+@keyframes pan-cook{to{transform:translate(-2px,-5px) rotate(-8deg)}}
