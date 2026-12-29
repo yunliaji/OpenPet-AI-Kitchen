@@ -33,3 +33,8 @@ test("unknown actions safely fall back to idle without changing direction", () =
 test("invalid directions are rejected", () => {
   assert.throws(() => resolveCharacterPose({ direction: "upside-down" }), /Unsupported character direction/);
 });
+
+test("back three-quarter directions remain back-facing", () => {
+  assert.equal(resolveCharacterPose({ direction: "back-left", action: "idle" }).view, "back");
+  assert.equal(resolveCharacterPose({ direction: "back-right", action: "idle" }).view, "back");
+});

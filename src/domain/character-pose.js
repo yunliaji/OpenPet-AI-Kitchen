@@ -39,7 +39,7 @@ const POSE_FILES = Object.freeze({
 });
 
 function viewForDirection(direction) {
-  if (direction === "back" || direction.endsWith("-back")) return "back";
+  if (direction === "back" || direction.startsWith("back-")) return "back";
   if (direction === "left" || direction === "right" || direction.endsWith("-left") || direction.endsWith("-right")) return "side";
   return "front";
 }

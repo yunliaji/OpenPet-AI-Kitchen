@@ -37,6 +37,10 @@ if (root && legacyScene && legacyPet) {
 
     const actionForClass = () => {
       const classes = legacyPet.classList;
+      if (classes.contains("action-fridge")) return "open_fridge";
+      if (classes.contains("action-pickup")) return "pickup";
+      if (classes.contains("action-carry")) return "carry";
+      if (classes.contains("action-serve")) return "serve";
       if (classes.contains("action-wash")) return "wash";
       if (classes.contains("action-chop")) return "chop";
       if (classes.contains("action-slice")) return "slice";
